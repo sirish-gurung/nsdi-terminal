@@ -359,3 +359,11 @@ aside.mini #nativeApps {padding:8px 0}
 aside.mini #nativeApps div {flex-direction:column}
 aside.mini #nativeApps .appMark {display:block;width:16px;height:16px}
 aside.mini #add {margin-top:4px}
+
+/* Line clamping adds a stray ellipsis after an inline button, so the name truncates itself. */
+#desk #greeting.named {display:block;max-height:2.3em}
+#desk #greeting button {display:inline-block;max-width:calc(100% - .5em);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:bottom;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;text-align:left;background:none;border-radius:2px}
+#desk #greeting button:hover {color:var(--accent);background:none}
+#desk #greeting button.blank {color:#ffc98d;border-bottom:3px dashed currentColor}
+#desk #greeting input {width:7em;max-width:100%;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;background:#040f1fcc;border-bottom:3px solid var(--accent);border-radius:2px}
+#desk #greeting input::placeholder {color:#fff8e88c}

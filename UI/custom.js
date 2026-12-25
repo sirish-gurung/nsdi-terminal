@@ -13,7 +13,7 @@ const backdrops = {summit:'Himalayan ride',aurora:'Northern lights',plain:'Solid
 const cards = {recent:'Workspaces',sticky:'Sticky notes',running:'Running projects',queue:'Open tasks',
   clocks:'World clock',tools:'AI shortcuts',pins:'Pinned projects'}
 const stats = {shells:'Live shells',tasks:'Tasks done',timer:'Focus timer'}
-const defaults = {theme:'summit',banner:'summit',photo:'',position:50,greeting:'',size:13,compact:false,
+const defaults = {theme:'summit',banner:'summit',photo:'',position:50,greeting:'',name:'',size:13,compact:false,
   widgets:['banner','metrics','recent','sticky'],metrics:Object.keys(stats),width:435,
   clocks:['Asia/Kathmandu','America/New_York','Europe/London'],duration:25}
 let prefs = structuredClone(defaults)
@@ -52,6 +52,55 @@ function applyStyle() {
 }
 async function storePrefs() {
   await bridge('customize',{preferences:prefs})
+}
+// The clock redraws every second, so leave the greeting alone unless it changed or is being edited.
+function drawGreeting(opening) {
+  const box = $('#greeting')
+  if (box.querySelector('input')) return
+  const state = JSON.stringify([opening,prefs.greeting,prefs.name])
+  if (box.dataset.state === state) return
+  box.dataset.state = state
+  box.classList.toggle('named',!prefs.greeting)
+  const line = make('div','')
+  if (prefs.greeting) line.textContent = prefs.greeting
+  else {
+    const name = make('button',prefs.name ? '' : 'blank',prefs.name || 'your name')
+    name.title = prefs.name ? 'Change your name' : 'Add your name or initials'
+    name.onclick = () => editName(line,name)
+    line.append(opening,name,'!')
+  }
+  box.replaceChildren(line)
+}
+function editName(line,name) {
+  const input = make('input','')
+  input.maxLength = 40
+  input.value = prefs.name
+  input.placeholder = 'Your name'
+  input.spellcheck = false
+  input.setAttribute('aria-label','Your name or initials')
+  let done = false
+  const finish = async save => {
+    if (done) return
+    done = true
+    const previous = prefs.name
+    if (save) prefs.name = input.value.trim()
+    input.remove()
+    delete $('#greeting').dataset.state
+    tick()
+    if (prefs.name === previous) return
+    try { await storePrefs() }
+    catch (error) { prefs.name = previous; tick(); toast(String(error)) }
+  }
+  input.onkeydown = e => {
+    if (e.isComposing) return
+    if (e.key === 'Enter') finish(true)
+    if (e.key === 'Escape') finish(false)
+  }
+  input.onblur = () => finish(true)
+  name.nextSibling.remove()
+  name.replaceWith(input)
+  input.focus()
+  input.select()
 }
 function mountWidgets() {
   const active = prefs.widgets
@@ -209,6 +258,7 @@ function populateStyle() {
   choices($('#banners'),backdrops,'banner')
   $('#crop').value = prefs.position
   $('#salute').value = prefs.greeting
+  $('#username').value = prefs.name
   $('#dense').checked = prefs.compact
   $('#fontSize').value = prefs.size
   $('#railWidth').value = prefs.width
@@ -370,6 +420,7 @@ function setupSettings() {
     $('#'+id).oninput = e => { prefs[key]=Number(e.target.value); previewStyle() }
   }
   $('#salute').oninput = e=>{prefs.greeting=e.target.value; tick()}
+  $('#username').oninput = e=>{prefs.name=e.target.value.trim(); tick()}
   $('#dense').onchange = e=>{prefs.compact=e.target.checked;previewStyle()}
   $('#forgetPhoto').onclick = () => {
     prefs.photo=''
@@ -393,7 +444,7 @@ function setupSettings() {
     renderZones()
     previewStyle()
   }
-  $('#defaults').onclick=()=>{prefs={...structuredClone(defaults),photo:prefs.photo};populateStyle()}
+  $('#defaults').onclick=()=>{prefs={...structuredClone(defaults),photo:prefs.photo,name:prefs.name};populateStyle()}
   $('#apply').onclick=async()=>{
     $('#settingError').hidden = true
     const duration = Number($('#minutes').value)

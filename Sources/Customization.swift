@@ -8,6 +8,7 @@ struct Preferences: Codable {
     var photo: String
     var position: Int
     var greeting: String
+    var name: String?
     var size: Int
     var compact: Bool
     var widgets: [String]
@@ -29,6 +30,7 @@ struct Preferences: Codable {
               (10...24).contains(prefs.size), (1...120).contains(prefs.duration) else {
             throw Problem("Check the image, font size and focus duration.")
         }
+        guard (prefs.name ?? "").count <= 40 else { throw Problem("Use a name of up to 40 characters.") }
         if !testing {
             try files.createDirectory(at:support,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
         }

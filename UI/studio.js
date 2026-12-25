@@ -275,8 +275,7 @@ function tick() {
   $('#clock').textContent = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})
   $('#date').textContent = now.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})
   const hr = now.getHours()
-  $('#greeting').textContent = 'Good ' + (hr<12?'morning':hr<18?'afternoon':'evening') + ', SG!'
-  if (prefs.greeting) $('#greeting').textContent = prefs.greeting
+  drawGreeting('Good ' + (hr<12?'morning':hr<18?'afternoon':'evening') + ', ')
   updateClocks()
   renderTimer()
 }

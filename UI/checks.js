@@ -491,3 +491,61 @@ async function verifyPanes() {
   await wait(1500)
   return 'Close idle, running, expanded and last terminals OK'
 }
+
+async function verifyGreeting() {
+  await studioReady
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const check = (ok,message)=>{ if (!ok) throw Error(message+': '+$('#greeting').textContent) }
+  const says = text => /^Good (morning|afternoon|evening), /.test($('#greeting').textContent) && $('#greeting').textContent.endsWith(', '+text+'!')
+  const edit = value => {
+    $('#greeting button').click()
+    $('#greeting input').value = value
+    return $('#greeting input')
+  }
+  const press = (input,key) => input.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}))
+  changeView('desk')
+  check(!prefs.name && says('your name') && $('#greeting button').classList.contains('blank'),'Fresh placeholder')
+
+  let input = edit('  Asha R  ')
+  check(document.activeElement===input,'Editing should focus the field')
+  await wait(1200)
+  check($('#greeting input')===input && input.value==='  Asha R  ','The clock interrupted typing')
+  press(input,'Enter')
+  await wait(100)
+  check(says('Asha R') && (await bridge('preferences')).name==='Asha R','Save with Enter')
+  press(edit('Nope'),'Escape')
+  check(says('Asha R'),'Cancel with Escape')
+  edit('<b>AR</b>').blur()
+  await wait(100)
+  check(says('<b>AR</b>') && !$('#greeting b'),'Save on blur, as plain text')
+
+  openStyle()
+  check($('#username').value==='<b>AR</b>','Customize shows the name')
+  const type = (id,value) => { $(id).value=value; $(id).dispatchEvent(new Event('input')) }
+  type('#username','Someone')
+  check(says('Someone'),'Live preview')
+  $('#discard').click()
+  check(says('<b>AR</b>'),'Cancel Customize')
+  openStyle()
+  type('#username','JK')
+  $('#defaults').click()
+  check(prefs.name==='JK','Resetting the look keeps the name')
+  type('#salute','Base camp')
+  check($('#greeting').textContent==='Base camp','Banner text replaces the greeting')
+  type('#salute','')
+  $('#apply').click()
+  await wait(200)
+  check(says('JK') && (await bridge('preferences')).name==='JK','Save from Customize')
+  check(await bridge('customize',{preferences:{...prefs,name:'x'.repeat(41)}}).then(()=>false,()=>true),'Name length limit')
+  const {name,...older} = prefs
+  check(await bridge('customize',{preferences:older}),'Settings saved before names existed')
+  press(edit('W'.repeat(40)),'Enter')
+  const scene = $('.scene').getBoundingClientRect()
+  check($('#greeting').scrollHeight<=$('#greeting').clientHeight+1 && $('#resume').getBoundingClientRect().bottom<scene.bottom,'A long name overflows the banner')
+  press(edit(''),'Enter')
+  await wait(200)
+  check(says('your name'),'Clearing the name brings back the placeholder')
+  $('#toast').hidden = true
+  edit('SG')
+  return 'Placeholder, inline edit, Customize, cancel, clear and older settings OK'
+}
