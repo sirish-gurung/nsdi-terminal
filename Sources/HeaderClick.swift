@@ -18,7 +18,9 @@ final class HeaderClick {
     private var focus: Any?
     private var focused: TimeInterval = 0
     private var toggled: TimeInterval = 0
+    private var lastDown: NSEvent?
     private(set) var toggles = 0
+    private(set) var drags = 0
 
     init(window: NSWindow, browser: WKWebView) {
         self.window = window
@@ -48,6 +50,7 @@ final class HeaderClick {
             return event
         }
         press = nil
+        lastDown = event
         guard (0...80).contains(y) else { return event }
         // The rest of a double-click must not zoom the window or undo the first click.
         if event.clickCount > 1 { return now - toggled < 1.5 ? nil : event }
@@ -61,6 +64,13 @@ final class HeaderClick {
             self?.finish(press)
         }
         return event
+    }
+
+    /// The page calls this once the pointer has moved, so a plain click still gets its mouse-up.
+    func drag() {
+        press = nil
+        drags += 1
+        if !testing, let event = lastDown, NSEvent.pressedMouseButtons & 1 == 1 { window.performDrag(with:event) }
     }
 
     private func finish(_ press: Press) {

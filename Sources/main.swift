@@ -198,7 +198,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                 return
             }
             if action == "drag" {
-                if let event = app.currentEvent { window.performDrag(with:event) }
+                headerClick.drag()
                 return reply(true,nil)
             }
             let id = input["id"] as? String ?? ""
@@ -265,6 +265,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                 return reply(true,nil)
             case "headerToggles" where testing:
                 return reply(headerClick.toggles,nil)
+            case "headerDrags" where testing:
+                return reply(headerClick.drags,nil)
             case "station":
                 guard let key = input["provider"] as? String, !key.isEmpty else {
                     if !station.container.isHidden {

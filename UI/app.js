@@ -254,8 +254,18 @@ search.oninput = () => {
 }
 document.addEventListener('mousedown',e => {
   if (!e.target.closest('#menu,#more')) $('#menu').hidden = true
-  if (e.target.matches('header,.brand,header .spacer')) bridge('drag')
+  dragFrom = e.button === 0 && e.target.matches('header,.brand,header .spacer') ? e : null
 })
+// A native drag swallows the mouse release, so wait for movement or header clicks are lost.
+let dragFrom = null
+document.addEventListener('mousemove',e => {
+  if (!dragFrom) return
+  if (!(e.buttons & 1)) { dragFrom = null; return }
+  if (Math.hypot(e.screenX-dragFrom.screenX,e.screenY-dragFrom.screenY) < 4) return
+  dragFrom = null
+  bridge('drag')
+})
+document.addEventListener('mouseup',() => { dragFrom = null })
 $('#menu').onclick = () => $('#menu').hidden = true
 document.addEventListener('keydown',e => {
   if ($('dialog[open]')) return

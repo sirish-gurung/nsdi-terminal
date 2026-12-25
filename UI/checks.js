@@ -423,6 +423,14 @@ async function verifyHeader() {
   $('nav button').click()
   await wait(100)
   await click(...middle('header .spacer'),1,'Project header')
+  const mouse = (type,offset) => $('header .spacer').dispatchEvent(new MouseEvent(type,
+    {bubbles:true,button:0,buttons:type==='mouseup'?0:1,screenX:300+offset,screenY:300}))
+  for (const [type,offset] of [['mousedown',0],['mousemove',2],['mouseup',2],['mousemove',30]]) mouse(type,offset)
+  await wait(50)
+  check(await bridge('headerDrags')===0,'A click started a window drag')
+  for (const [type,offset] of [['mousedown',0],['mousemove',10],['mousemove',30],['mouseup',30]]) mouse(type,offset)
+  await wait(50)
+  check(await bridge('headerDrags')===1,'Moving the mouse should drag the window once')
   return 'Header click, double-click, drag, controls, menu and dialog OK'
 }
 
