@@ -126,7 +126,7 @@ async function startPane(item) {
     throw err
   }
 }
-function attachPane(tab, pane) {
+function attachPane(project, tab, pane) {
   const frame = make('section','shell')
   const bar = make('div','shellHeader')
   const surface = make('div','screen')
@@ -140,7 +140,7 @@ function attachPane(tab, pane) {
   const restart = make('button','restart','Restart')
   restart.hidden = true
   const item = {frame,surface,term,fit,pane,restart,id:null}
-  tab.restoreSize=()=>tab.el.querySelector('.expanded')?.querySelector('button:last-child')?.click()
+  tab.restoreSize=()=>tab.el.querySelector('.expanded .paneZoom')?.click()
   restart.onclick = async () => {
     term.reset()
     await startPane(item)
@@ -152,11 +152,14 @@ function attachPane(tab, pane) {
     zoom.replaceChildren(icon(restore?'arrow.down.right.and.arrow.up.left':'arrow.up.left.and.arrow.down.right'))
     term.focus()
   })
+  zoom.classList.add('paneZoom')
   if (tab.layout === 'single') zoom.hidden = true
+  const close = control('xmark','Close ' + pane.name,() => closePane(project,tab,item))
+  close.classList.add('close')
   const folder = make('span','clip',pane.path.split('/').pop() || '/')
   folder.title = pane.path
   if (folder.textContent.toLowerCase() === pane.name.toLowerCase()) folder.hidden = true
-  bar.append(make('b','live'),make('strong','clip',pane.name),folder,restart,zoom)
+  bar.append(make('b','live'),make('strong','clip',pane.name),folder,restart,zoom,close)
   frame.append(bar,surface)
   tab.el.append(frame)
   term.open(surface)
@@ -179,17 +182,44 @@ function attachPane(tab, pane) {
   tab.panes.push(item)
 }
 
+function endPane(item) {
+  item.closed = true
+  if (item.id) {
+    byID.delete(item.id)
+    bridge('stop',{id:item.id})
+  }
+  item.observer.disconnect()
+  item.term.dispose()
+}
+function removePane(project,tab,item) {
+  if (item.closed) return
+  if (tab.panes.length === 1) return removeTab(project,tab)
+  if (item.frame.classList.contains('expanded')) tab.restoreSize()
+  const index = tab.panes.indexOf(item)
+  tab.panes.splice(index,1)
+  endPane(item)
+  item.frame.remove()
+  if (tab.focused === item) tab.focused = tab.panes[Math.min(index,tab.panes.length-1)]
+  // Rearrange this tab only. The saved workspace layout stays as it is.
+  tab.layout = {1:'single',2:'columns',3:'trio'}[tab.panes.length]
+  tab.el.className = 'set ' + tab.layout
+  if (tab.layout === 'single') tab.panes[0].frame.querySelector('.paneZoom').hidden = true
+  drawList()
+  showSessions(project)
+  scheduleHealth(false,project.path)
+}
+function closePane(project,tab,item) {
+  // A startup command may not have reported in yet, so treat it as running.
+  const running = item.id && (item.busy ?? !!item.pane.command)
+  if (!running) return removePane(project,tab,item)
+  modal('Close ' + item.pane.name + '?',()=>removePane(project,tab,item),{
+    notice:'A command is still running in this terminal. Closing it ends that command.',button:'Close terminal'
+  })
+}
+
 function removeTab(project,tab) {
   const group = sessions.get(project.path)
-  for (const item of tab.panes) {
-    item.closed = true
-    if (item.id) {
-      byID.delete(item.id)
-      bridge('stop',{id:item.id})
-    }
-    item.observer.disconnect()
-    item.term.dispose()
-  }
+  tab.panes.forEach(endPane)
   tab.el.remove()
   group.tabs.splice(group.tabs.indexOf(tab),1)
   if (!group.tabs.length) sessions.delete(project.path)
@@ -223,7 +253,7 @@ async function launch(fresh = false, agent = null) {
     if (agent) {
       attachPane(tab,{name:agent === 'codex' ? 'Codex' : 'Claude Code',path:project.path,command:agent})
     } else {
-      for (const pane of project.panes.slice(0,layouts[layout][2])) attachPane(tab,pane)
+      for (const pane of project.panes.slice(0,layouts[layout][2])) attachPane(project,tab,pane)
     }
     tab.focused = tab.panes[0]
     if (current === project && view === 'project') select(project,true)

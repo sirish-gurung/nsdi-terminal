@@ -425,3 +425,61 @@ async function verifyHeader() {
   await click(...middle('header .spacer'),1,'Project header')
   return 'Header click, double-click, drag, controls, menu and dialog OK'
 }
+
+async function verifyPanes() {
+  await studioReady
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const check = (ok,message)=>{ if (!ok) throw Error(message) }
+  const until = async (test,message)=>{
+    for (let i=0; i<100; i++) { if (test()) return; await wait(100) }
+    throw Error(message)
+  }
+  const names = ['One','Two','Three','Four']
+  const project = {...projects[0],layout:'grid',panes:names.map(name=>({name,command:'',path:home}))}
+  projects[0] = project
+  select(project)
+  await launch()
+  const tab = activeSet(project)
+  const [one,two,three,four] = tab.panes
+  const shut = item => item.frame.querySelector('.shellHeader .close').click()
+  const screen = item => {
+    const buffer = item.term.buffer.active
+    return Array.from({length:buffer.length},(_,i)=>buffer.getLine(i)?.translateToString(true)).join('\n')
+  }
+  check(tab.panes.length===4 && byID.size===4,'Four shells')
+
+  shut(two)
+  await wait(100)
+  check(!dialog.open && byID.size===3 && tab.layout==='trio' && !two.frame.isConnected,'Close an idle terminal')
+
+  await bridge('input',{id:three.id,text:'sleep 30\r'})
+  await until(()=>three.busy,'Command did not start')
+  shut(three)
+  check(dialog.open && byID.size===3,'Ask before ending a running command')
+  $('#cancel').click()
+  check(!dialog.open && byID.size===3 && !three.closed,'Cancel keeps the terminal')
+  shut(three)
+  $('#save').click()
+  await wait(150)
+  check(!dialog.open && byID.size===2 && tab.layout==='columns','Confirm closes it')
+
+  await bridge('input',{id:four.id,text:"printf 'STILL_%s\\n' ok\r"})
+  await until(()=>screen(four).includes('STILL_ok'),'Other terminals stopped working')
+
+  const narrow = one.term.cols
+  one.frame.querySelector('.paneZoom').click()
+  check(tab.el.classList.contains('zoom'),'Expand')
+  shut(one)
+  await wait(200)
+  check(!tab.el.classList.contains('zoom') && tab.layout==='single' && tab.focused===four,'Close an expanded terminal')
+  check(four.term.cols>narrow && four.frame.querySelector('.paneZoom').hidden,'Last terminal fills the tab')
+  check(project.layout==='grid' && project.panes.length===4,'Saved layout changed')
+
+  shut(four)
+  await wait(100)
+  check(!activeSet(project) && !byID.size && !$('.content').hidden,'Closing the last terminal closes the tab')
+  project.layout = 'trio'
+  await launch()
+  await wait(1500)
+  return 'Close idle, running, expanded and last terminals OK'
+}
