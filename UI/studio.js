@@ -243,11 +243,12 @@ function drawDesk() {
   $('#progress').style.setProperty('--done',100*done/Math.max(1,tasks.length)+'%')
   const recent = $('#recent')
   recent.replaceChildren()
-  for (const [i,p] of items.slice(0,5).entries()) {
+  const folderColors = ['#ad91ff','#78e7c1','#ffa4ab','#88cfff','#ffdc87']
+  for (const [i,p] of items.entries()) {
     const row = make('div','projectRow')
     const pick = make('button','workspace')
     const folder = make('div','pixelFolder')
-    folder.style.setProperty('--folderColor',['#ad91ff','#78e7c1','#ffa4ab','#88cfff','#ffdc87'][i])
+    folder.style.setProperty('--folderColor',folderColors[i % folderColors.length])
     const group = sessions.get(p.path)
     const live = group?.tabs.reduce((sum,t)=>sum+t.panes.filter(p=>p.id).length,0) || 0
     const summary = make('div','projectName')
@@ -264,7 +265,7 @@ function drawDesk() {
   }
   if (!items.length) recent.append(make('p','','Add a project to start.'))
   const notes = sortedNotes()
-  $('#sample').replaceChildren(...notes.slice(0,2).map(n=>stickyCard(n)))
+  $('#sample').replaceChildren(...notes.map(stickyCard))
   if (notes.length<2) $('#sample').append(blankSticky())
   mountWidgets()
   tick()

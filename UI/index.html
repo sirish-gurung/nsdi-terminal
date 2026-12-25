@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="custom.css">
 <script defer src="custom.js"></script>
+<script defer src="summit.js"></script>
 <script defer src="focus.js"></script>
 <script defer src="studio.js"></script>
 <script defer src="checks.js"></script>
@@ -104,6 +105,7 @@
       </section>
     </div>
     <div class="lower">
+      <div id="columnGrip" class="layoutGrip" role="separator" tabindex="0" aria-label="Dashboard column widths" aria-orientation="vertical" title="Drag to resize columns · Double-click to reset"></div>
       <section data-widget="clocks" hidden><div class="heading"><h2>World clock</h2><button id="editZones">Edit cities</button></div><div id="zones"></div></section>
       <section data-widget="queue" hidden><div class="heading"><h2>Open tasks</h2><button id="queueAdd">+ New</button></div><div id="openTasks"></div></section>
       <section data-widget="tools" hidden><div class="heading"><h2>AI shortcuts</h2></div><div id="assistants"></div></section>
@@ -203,6 +205,9 @@
     <label class="switch"><input id="dense" type="checkbox"> Compact spacing</label>
   </section>
   <section id="widgets" hidden>
+    <h3>Dashboard layout</h3>
+    <label class="switch"><input id="compactBanner" type="checkbox"> Compact banner</label>
+    <button id="resetDashboard">Reset layout</button>
     <h3>Dashboard</h3><div id="widgetOptions"></div>
     <h3>Quick stats</h3><div id="statOptions"></div>
     <h3>World clock</h3><div id="zoneOptions"></div>

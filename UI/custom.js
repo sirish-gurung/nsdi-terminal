@@ -13,7 +13,8 @@ const backdrops = {summit:'Himalayan ride',aurora:'Northern lights',plain:'Solid
 const cards = {recent:'Workspaces',sticky:'Sticky notes',running:'Running projects',queue:'Open tasks',
   clocks:'World clock',tools:'AI shortcuts',pins:'Pinned projects'}
 const stats = {shells:'Live shells',tasks:'Tasks done',timer:'Focus timer'}
-const defaults = {theme:'summit',banner:'summit',photo:'',position:50,greeting:'',name:'',size:13,compact:false,
+const dashboardDefaults = {wideWidgets:[],columnSplit:50,recentHeight:0,stickyHeight:0,compactBanner:false}
+const defaults = {...dashboardDefaults,theme:'summit',banner:'summit',photo:'',position:50,greeting:'',name:'',size:13,compact:false,
   widgets:['banner','metrics','recent','sticky'],metrics:Object.keys(stats),width:435,
   clocks:['Asia/Kathmandu','America/New_York','Europe/London'],duration:25}
 let prefs = structuredClone(defaults)
@@ -48,8 +49,238 @@ function applyStyle() {
     pane.term.options.fontSize = prefs.size
     if (pane.frame.clientWidth) pane.fit.fit()
   }
+  applyDashboardLayout()
   positionRail()
 }
+
+function applyDashboardLayout() {
+  $('#desk .scene').classList.toggle('compactBanner',prefs.compactBanner)
+  $('.lower').style.setProperty('--split',prefs.columnSplit/100)
+  $('#columnGrip').setAttribute('aria-valuenow',prefs.columnSplit)
+  for (const grip of all('.lower .rowGrip')) {
+    const height = prefs[grip.dataset.dimension]
+    grip.parentElement.style.setProperty('--card-height',height ? height+'px' : '')
+  }
+}
+
+// Fill single vacancies when a full-width widget breaks up a pair.
+function arrangeCards() {
+  const lower = $('.lower')
+  const ids = prefs.widgets.filter(id => id in cards)
+  const wide = new Set(prefs.wideWidgets)
+  let pending, firstPair
+  const rows = []
+  for (const id of ids) {
+    if (wide.has(id)) {
+      pending = null
+      rows.push([id])
+    } else if (pending) {
+      pending.push(id)
+      firstPair ??= rows.length
+      pending = null
+    } else {
+      pending = [id]
+      rows.push(pending)
+    }
+  }
+  lower.hidden = !ids.length
+  lower.classList.toggle('one',!firstPair)
+  $('#columnGrip').style.gridRow = firstPair || 'auto'
+  for (const row of rows) for (const id of row) {
+    const card = $('[data-widget="'+id+'"]')
+    card.classList.toggle('fullRow',row.length===1)
+    const toggle = card.querySelector('.widgetWidth')
+    if (!toggle) continue
+    toggle.hidden = ids.length === 1
+    toggle.setAttribute('aria-pressed',wide.has(id))
+    toggle.title = wide.has(id) ? 'Use automatic width' : 'Use full width'
+  }
+}
+
+async function moveWidget(id,target,edge) {
+  const previous = {widgets:prefs.widgets,wideWidgets:prefs.wideWidgets}
+  const order = prefs.widgets.filter(key=>key!==id)
+  const wide = new Set(prefs.wideWidgets)
+  if (edge === 'width') {
+    if (wide.has(id)) wide.delete(id)
+    else wide.add(id)
+    prefs.widgets = previous.widgets
+  } else {
+    const index = order.indexOf(target)
+    if (index < 0) return
+    const beside = edge==='left' || edge==='right'
+    if (beside) {
+      wide.delete(id)
+      wide.delete(target)
+      // Start a new pair if a single panel would otherwise take the first slot.
+      let orphan
+      for (const key of order.slice(0,index)) {
+        if (!(key in cards)) continue
+        orphan = wide.has(key) || orphan ? null : key
+      }
+      if (orphan) wide.add(orphan)
+    } else {
+      wide.add(id)
+    }
+    order.splice(index + Number(edge==='bottom' || edge==='right'),0,id)
+    prefs.widgets = order
+  }
+  prefs.wideWidgets = [...wide]
+  mountWidgets()
+  try { await storePrefs() }
+  catch (error) {
+    if (settingsDialog.open) Object.assign(savedPrefs,previous)
+    Object.assign(prefs,previous)
+    mountWidgets()
+    toast(String(error))
+  }
+}
+
+function setupWidgetMoves() {
+  for (const panel of all('.lower > section')) {
+    const id = panel.dataset.widget
+    const handle = make('button','widgetMove')
+    handle.title = 'Drag '+cards[id]+' above, below or beside another panel'
+    handle.setAttribute('aria-label','Move '+cards[id]+' with arrow keys')
+    const width = make('button','widgetWidth')
+    width.setAttribute('aria-label','Full width for '+cards[id])
+    width.onclick = () => moveWidget(id,null,'width')
+    const heading = panel.querySelector('.heading')
+    heading.firstElementChild.after(width)
+    panel.append(handle)
+
+    handle.onkeydown = e => {
+      const edges = {ArrowUp:'top',ArrowDown:'bottom',ArrowLeft:'left',ArrowRight:'right'}
+      if (!Object.hasOwn(edges,e.key)) return
+      e.preventDefault()
+      const ids = prefs.widgets.filter(key=>key in cards)
+      const step = ['ArrowUp','ArrowLeft'].includes(e.key) ? -1 : 1
+      const next = ids[ids.indexOf(id)+step]
+      if (next) moveWidget(id,next,edges[e.key])
+    }
+
+    let target, edge
+    function clearDrop() {
+      if (target) delete target.dataset.drop
+      target = null
+    }
+    handle.onpointerdown = e => {
+      if (!e.isPrimary || e.button!==0) return
+      e.preventDefault()
+      handle.setPointerCapture(e.pointerId)
+      panel.classList.add('moving')
+    }
+    handle.onpointermove = e => {
+      if (!handle.hasPointerCapture(e.pointerId)) return
+      clearDrop()
+      const desk = $('#desk')
+      const box = desk.getBoundingClientRect()
+      if (e.clientY > box.bottom-36) desk.scrollTop += 20
+      if (e.clientY < box.top+36) desk.scrollTop -= 20
+      const over = document.elementFromPoint(e.clientX,e.clientY)?.closest('.lower > section')
+      if (!over || over===panel) return
+      target = over
+      const rect = target.getBoundingClientRect()
+      const y = (e.clientY-rect.top)/rect.height
+      if (y < 0.3) edge = 'top'
+      else if (y > 0.7) edge = 'bottom'
+      else edge = e.clientX < rect.left+rect.width/2 ? 'left' : 'right'
+      target.dataset.drop = edge
+    }
+    handle.onpointerup = () => {
+      if (target) moveWidget(id,target.dataset.widget,edge)
+    }
+    handle.onlostpointercapture = () => {
+      panel.classList.remove('moving')
+      clearDrop()
+    }
+  }
+}
+
+function setupDashboardLayout() {
+  const lower = $('.lower')
+  const split = $('#columnGrip')
+  for (const id of ['recent','sticky']) {
+    const panel = $('[data-widget="'+id+'"]')
+    const grip = make('div','layoutGrip rowGrip')
+    const label = cards[id]
+    grip.title = 'Drag to resize '+label+' · Double-click to reset'
+    grip.tabIndex = 0
+    grip.setAttribute('role','separator')
+    grip.setAttribute('aria-label','Resize '+label)
+    panel.append(grip)
+    new ResizeObserver(() => {
+      if (panel.offsetHeight) grip.setAttribute('aria-valuenow',panel.offsetHeight)
+    }).observe(panel)
+    bindGrip(grip,id+'Height',255,1200)
+  }
+  bindGrip(split,'columnSplit',30,70)
+  arrangeCards()
+  applyDashboardLayout()
+
+  function bindGrip(grip,key,min,max) {
+    const columns = grip === split
+    grip.dataset.dimension = key
+    grip.setAttribute('aria-valuemin',min)
+    grip.setAttribute('aria-valuemax',max)
+    const value = () => columns ? prefs.columnSplit : grip.parentElement.offsetHeight
+    const clamp = n => Math.max(min,Math.min(max,Math.round(n)))
+    function resize(n) {
+      prefs[key] = n
+      applyDashboardLayout()
+    }
+    async function save(previous) {
+      if (previous === prefs[key]) return
+      const next = prefs[key]
+      try { await storePrefs() }
+      catch (error) {
+        if (prefs[key] === next) resize(previous)
+        toast(String(error))
+      }
+    }
+    let previous, offset
+    grip.onpointerdown = e => {
+      if (e.button !== 0 || !e.isPrimary) return
+      e.preventDefault()
+      grip.setPointerCapture(e.pointerId)
+      grip.classList.add('dragging')
+      previous = prefs[key]
+      offset = columns ? e.clientX - grip.getBoundingClientRect().left :
+        grip.parentElement.getBoundingClientRect().bottom - e.clientY
+    }
+    grip.onpointermove = e => {
+      if (!grip.hasPointerCapture(e.pointerId) || !(e.buttons & 1)) return
+      if (columns) {
+        const box = lower.getBoundingClientRect()
+        const width = box.width - grip.offsetWidth
+        const left = Math.max(300,Math.min(width-300,e.clientX-box.left-offset))
+        resize(clamp(100*left/width))
+      } else {
+        resize(clamp(e.clientY-grip.parentElement.getBoundingClientRect().top+offset))
+      }
+    }
+    grip.onpointercancel = () => resize(previous)
+    grip.onlostpointercapture = () => {
+      grip.classList.remove('dragging')
+      save(previous)
+    }
+    grip.onkeydown = e => {
+      const keys = columns ? ['ArrowLeft','ArrowRight'] : ['ArrowUp','ArrowDown']
+      if (!keys.includes(e.key)) return
+      e.preventDefault()
+      const before = prefs[key]
+      const direction = e.key === keys[0] ? -1 : 1
+      resize(clamp(value()+direction*(columns ? 2 : 20)))
+      save(before)
+    }
+    grip.ondblclick = () => {
+      const before = prefs[key]
+      resize(dashboardDefaults[key])
+      save(before)
+    }
+  }
+}
+
 async function storePrefs() {
   await bridge('customize',{preferences:prefs})
 }
@@ -111,8 +342,7 @@ function mountWidgets() {
   }
   for (const metric of all('[data-metric]')) metric.hidden = !prefs.metrics.includes(metric.dataset.metric)
   $('.metrics').style.setProperty('--count',Math.max(1,prefs.metrics.length))
-  $('.lower').hidden = !active.some(id=>id in cards)
-  $('.lower').classList.toggle('one',active.filter(id=>id in cards).length===1)
+  arrangeCards()
   if (active.includes('clocks')) drawClocks()
   if (active.includes('queue')) {
     const rows = []
@@ -260,6 +490,7 @@ function populateStyle() {
   $('#salute').value = prefs.greeting
   $('#username').value = prefs.name
   $('#dense').checked = prefs.compact
+  $('#compactBanner').checked = prefs.compactBanner
   $('#fontSize').value = prefs.size
   $('#railWidth').value = prefs.width
   $('#minutes').value = prefs.duration
@@ -404,6 +635,21 @@ function settingsError(error) {
   $('#settingError').hidden=false
 }
 function setupSettings() {
+  setupWidgetMoves()
+  setupDashboardLayout()
+  $('#compactBanner').onchange = e => {
+    prefs.compactBanner = e.target.checked
+    applyDashboardLayout()
+  }
+  $('#resetDashboard').onclick = () => {
+    Object.assign(prefs,structuredClone(dashboardDefaults))
+    const enabled = new Set(prefs.widgets)
+    prefs.widgets = ['banner','metrics',...Object.keys(cards)].filter(id=>enabled.has(id))
+    renderOptions($('#widgetOptions'),{banner:'Banner',metrics:'Quick stats',...cards},'widgets')
+    mountWidgets()
+    $('#compactBanner').checked = false
+    applyDashboardLayout()
+  }
   $('#customize').onclick = $('#appearance').onclick = () => openStyle()
   $('#editZones').onclick = () => openStyle('widgets')
   $('#queueAdd').onclick = ()=>editSticky()
