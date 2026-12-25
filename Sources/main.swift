@@ -18,6 +18,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
     let desktop = Desktop()
     var shells: [String:Shell] = [:]
     var hotkey: EventHotKeyRef?
+    var headerClick: HeaderClick!
     var ready = false
     var cachedSymbols: [String:String] = [:]
 
@@ -90,6 +91,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
         browser.autoresizingMask = [.width,.height]
         root.addSubview(browser)
         window.contentView = root
+        headerClick = HeaderClick(window:window,browser:browser)
         station.update = { [weak self] key, host in
             self?.browser.callAsyncJavaScript("stationStatus(key,host)",arguments:["key":key,"host":host],in:nil,in:.page)
         }
@@ -256,6 +258,13 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                 return reply(alarm.play(input["name"] as? String ?? ""), nil)
             case "alarmStatus" where testing:
                 return reply(["completed":alarm.completions,"alerts":alarm.alerts,"started":alarm.started],nil)
+            case "clickHeader" where testing:
+                guard let x = input["x"] as? Double, let y = input["y"] as? Double else { throw Problem("Missing click position.") }
+                headerClick.simulate(from:NSPoint(x:x,y:y),to:NSPoint(x:x+(input["drag"] as? Double ?? 0),y:y),
+                                     clicks:input["clicks"] as? Int ?? 1)
+                return reply(true,nil)
+            case "headerToggles" where testing:
+                return reply(headerClick.toggles,nil)
             case "station":
                 guard let key = input["provider"] as? String, !key.isEmpty else {
                     if !station.container.isHidden {
@@ -359,11 +368,12 @@ if testing {
             if (gitTest) return await verifyHealth()
             if (links) return await verifyLinks()
             if (sidebar) return await verifySidebar()
+            if (header) return await verifyHeader()
             if (timer) return await verifyTimer()
             if (custom) return await verifyCustom(web)
             if (studio) return await verifyStudio(web)
             return homePreview ? await loaded.then(()=>projects.length) : await checkUI()
-            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"sidebar":CommandLine.arguments.contains("--sidebar"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
+            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"header":CommandLine.arguments.contains("--header"),"sidebar":CommandLine.arguments.contains("--sidebar"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
             switch result {
             case .success(let value):
                 try? files.removeItem(at:Preferences.file)

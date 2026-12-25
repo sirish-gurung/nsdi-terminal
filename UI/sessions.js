@@ -24,6 +24,11 @@ function openSidebar() {
   if (sidebarCrowded()) document.body.classList.add('withSidebar')
   syncSidebar()
 }
+// Called by HeaderClick.swift. Controls, labels and open menus keep their own clicks.
+function headerEmptyAt(x, y) {
+  if ($('dialog[open]') || !$('#menu').hidden) return false
+  return !!document.elementFromPoint(x,y)?.matches('header,header .spacer,header #tabs')
+}
 function toggleSidebar() {
   if (!sidebarOpen()) openSidebar()
   else {

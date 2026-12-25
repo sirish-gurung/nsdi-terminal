@@ -387,3 +387,41 @@ async function verifySidebar() {
   check(badge?.width && badge.right<=76,'Running badge')
   return 'Icon rail, tooltips, navigation, search and paired window OK'
 }
+
+async function verifyHeader() {
+  await studioReady
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const check = (ok,message)=>{ if (!ok) throw Error(message) }
+  let expected = 0
+  const click = async (x,y,changes,message,options={}) => {
+    await bridge('clickHeader',{x,y,...options})
+    await wait(250)
+    expected += changes
+    const count = await bridge('headerToggles')
+    check(count===expected,message+': '+count+' toggles, expected '+expected)
+  }
+  const middle = selector => {
+    const box = $(selector).getBoundingClientRect()
+    return [box.left+box.width/2,box.top+box.height/2]
+  }
+  const [x,y] = middle('header .spacer')
+  const top = $('header').getBoundingClientRect().top
+  await click(x,y,1,'Empty header')
+  await click(x,y,0,'Second half of a double-click',{clicks:2})
+  await click(x,top+6,1,'Title bar strip')
+  await click(x,y,0,'Dragging the window',{drag:40})
+  await click(...middle('#title'),0,'Title')
+  await click(...middle('#customize'),0,'Customize button')
+  await click(...middle('#sections button'),0,'Sidebar')
+  await click(x,$('header').getBoundingClientRect().bottom+8,0,'Below the header')
+  $('#menu').hidden = false
+  await click(x,y,0,'Open menu')
+  $('#menu').hidden = true
+  openStyle()
+  await click(x,y,0,'Open dialog')
+  $('#discard').click()
+  $('nav button').click()
+  await wait(100)
+  await click(...middle('header .spacer'),1,'Project header')
+  return 'Header click, double-click, drag, controls, menu and dialog OK'
+}
