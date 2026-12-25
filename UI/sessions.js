@@ -1,0 +1,211 @@
+'use strict'
+
+// Keep the emulator DOM and the PTY mounted together, even for hidden tabs.
+const sessions = new Map()
+const byID = new Map()
+function activeSet(project) {
+  return sessions.get(project?.path)?.active
+}
+function toggleSidebar() {
+  if ((docked || document.body.classList.contains('paired')) && innerWidth<=1250) {
+    document.body.classList.remove('collapsed')
+    document.body.classList.toggle('withSidebar')
+    positionRail()
+  } else document.body.classList.toggle('collapsed')
+  if (!$('#sessions').hidden) activeSet(current)?.focused.term.focus()
+}
+function showSessions(project, configure) {
+  const active = activeSet(project)
+  const live = active && !configure
+  $('#sessions').hidden = !live
+  $('.content').hidden = !project || !!live
+  $('#configure').hidden = !live
+  $('#title').textContent = live ? project.name : 'zsh'
+  $('#fresh').title = 'Start another tab with your saved layout  ⌘T'
+  const tabs = $('#tabs')
+  tabs.replaceChildren()
+  for (const el of $('#sessions').children) el.hidden = !live || el !== active.el
+  if (!live) return
+  const group = sessions.get(project.path)
+  group.tabs.forEach(tab => {
+    const tabButton = make('button',tab === active ? 'chosen' : '', (tab.layout === 'single' ? tab.panes[0].pane.name + ' ' : 'Tab ') + tab.number)
+    tabButton.onclick = () => {
+      group.active = tab
+      select(project)
+    }
+    const close = make('button','close')
+    close.append(icon('xmark'))
+    close.title = 'Close this tab'
+    close.onclick = () => closeTab(project,tab)
+    const pair = make('div','pair')
+    pair.append(tabButton,close)
+    tabs.append(pair)
+  })
+  $('.chosen')?.scrollIntoView({block:'nearest'})
+  for (const item of active.panes) item.fit.fit()
+  if (document.activeElement !== search) active.focused.term.focus()
+}
+
+async function receive(id, bytes) {
+  const pane = byID.get(id)
+  if (!pane) return
+  const data = Uint8Array.from(atob(bytes),ch => ch.charCodeAt(0))
+  return new Promise(resolve => pane.term.write(data, () => resolve(true)))
+}
+function shellEnded(id) {
+  const item = byID.get(id)
+  if (!item) return
+  byID.delete(id)
+  item.id = null
+  item.lastExit = null
+  item.busy = false
+  item.term.options.disableStdin = true
+  item.restart.hidden = false
+  item.frame.classList.add('exited')
+  item.term.write('\r\n\x1b[90mShell exited.\x1b[0m\r\n')
+  drawList()
+  if (view === 'desk') drawDesk()
+}
+
+function control(symbol, title, click) {
+  const button = make('button','')
+  button.append(icon(symbol))
+  button.title = title
+  button.setAttribute('aria-label',title)
+  button.onclick = click
+  return button
+}
+
+async function startPane(item) {
+  const {term,pane} = item
+  item.restart.hidden = true
+  item.frame.classList.remove('exited')
+  term.options.disableStdin = false
+  item.fit.fit()
+  try {
+    const id = await bridge('start',{pane,cols:term.cols,rows:term.rows})
+    if (item.closed) return bridge('stop',{id})
+    item.id = id
+    byID.set(item.id,item)
+    scheduleHealth(false,current?.path)
+    drawList()
+    if (view === 'desk') drawDesk()
+  } catch (err) {
+    item.restart.hidden = false
+    item.frame.classList.add('exited')
+    term.options.disableStdin = true
+    term.writeln('Could not start shell: ' + err)
+    throw err
+  }
+}
+function attachPane(tab, pane) {
+  const frame = make('section','shell')
+  const bar = make('div','shellHeader')
+  const surface = make('div','screen')
+  const term = new Terminal({
+    fontFamily:'"SF Mono", Menlo, monospace',lineHeight:1.18,
+    scrollback:6000, cursorBlink:true, cursorStyle:'block', macOptionIsMeta:true,
+    theme:shellColors(),fontSize:prefs.size
+  })
+  const fit = new FitAddon.FitAddon()
+  term.loadAddon(fit)
+  const restart = make('button','restart','Restart')
+  restart.hidden = true
+  const item = {frame,surface,term,fit,pane,restart,id:null}
+  tab.restoreSize=()=>tab.el.querySelector('.expanded')?.querySelector('button:last-child')?.click()
+  restart.onclick = async () => {
+    term.reset()
+    await startPane(item)
+    term.focus()
+  }
+  const zoom = control('arrow.up.left.and.arrow.down.right','Toggle pane size',() => {
+    const restore = frame.classList.toggle('expanded')
+    tab.el.classList.toggle('zoom',restore)
+    zoom.replaceChildren(icon(restore?'arrow.down.right.and.arrow.up.left':'arrow.up.left.and.arrow.down.right'))
+    term.focus()
+  })
+  if (tab.layout === 'single') zoom.hidden = true
+  const folder = make('span','clip',pane.path.split('/').pop() || '/')
+  folder.title = pane.path
+  if (folder.textContent.toLowerCase() === pane.name.toLowerCase()) folder.hidden = true
+  bar.append(make('b','live'),make('strong','clip',pane.name),folder,restart,zoom)
+  frame.append(bar,surface)
+  tab.el.append(frame)
+  term.open(surface)
+  monitorPrompt(item)
+  term.onData(text => {
+    if (item.id) bridge('input',{id:item.id,text})
+  })
+  term.onResize(({cols,rows}) => {
+    if (item.id) bridge('resize',{id:item.id,cols,rows})
+  })
+  surface.addEventListener('focusin', () => { tab.focused = item })
+  frame.onmousedown = e => {
+    if (!e.target.closest('button,.xterm')) term.focus()
+  }
+  item.observer = new ResizeObserver(() => {
+    if (surface.clientWidth && surface.clientHeight) fit.fit()
+  })
+  item.observer.observe(surface)
+  tab.panes.push(item)
+}
+
+function removeTab(project,tab) {
+  const group = sessions.get(project.path)
+  for (const item of tab.panes) {
+    item.closed = true
+    if (item.id) {
+      byID.delete(item.id)
+      bridge('stop',{id:item.id})
+    }
+    item.observer.disconnect()
+    item.term.dispose()
+  }
+  tab.el.remove()
+  group.tabs.splice(group.tabs.indexOf(tab),1)
+  if (!group.tabs.length) sessions.delete(project.path)
+  else if (group.active === tab) group.active = group.tabs.at(-1)
+  select(project,true)
+}
+function closeTab(project,tab) {
+  if (!tab.panes.some(item=>item.id)) return removeTab(project,tab)
+  modal('Close tab ' + tab.number + '?',()=>removeTab(project,tab),{
+    notice:'This ends the shells and running jobs in this tab of ' + project.name + '.',button:'Close tab'
+  })
+}
+
+async function launch(fresh = false, agent = null) {
+  if (!current || busy) return
+  const project = current
+  search.value = ''
+  search.blur()
+  if (!fresh && activeSet(project)) return select(project,true)
+  busy = true
+  try {
+    await bridge('open',{workspace:project})
+    project.lastUsed = Date.now()/1000
+    const group = sessions.get(project.path) || {tabs:[],counter:0}
+    sessions.set(project.path,group)
+    const layout = agent ? 'single' : project.layout
+    const tab = {number:++group.counter,layout,panes:[],el:make('div','set ' + layout)}
+    group.tabs.push(tab)
+    group.active = tab
+    $('#sessions').append(tab.el)
+    if (agent) {
+      attachPane(tab,{name:agent === 'codex' ? 'Codex' : 'Claude Code',path:project.path,command:agent})
+    } else {
+      for (const pane of project.panes.slice(0,layouts[layout][2])) attachPane(tab,pane)
+    }
+    tab.focused = tab.panes[0]
+    if (current === project && view === 'project') select(project,true)
+    else { tab.el.hidden = true; drawList() }
+    const results = await Promise.allSettled(tab.panes.map(startPane))
+    const failed = results.find(result=>result.status === 'rejected')
+    if (failed) throw failed.reason
+  } finally { busy = false }
+}
+
+document.addEventListener('DOMContentLoaded',() => {
+  $('#toggle').onclick = toggleSidebar
+  $('#configure').onclick = () => select(current,false,true)
+})

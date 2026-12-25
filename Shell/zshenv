@@ -1,0 +1,27 @@
+# Restore the normal startup directory before zsh loads the user's own files.
+if [[ -n ${NSDI_ORIGINAL_ZDOTDIR+x} ]]; then
+    ZDOTDIR=$NSDI_ORIGINAL_ZDOTDIR
+    unset NSDI_ORIGINAL_ZDOTDIR
+else
+    unset ZDOTDIR
+fi
+if [[ -o rcs && -r ${ZDOTDIR:-$HOME}/.zshenv ]]; then
+    source "${ZDOTDIR:-$HOME}/.zshenv"
+fi
+
+# OSC 133 provides an exit status without transferring the user's command.
+_nsdi_begin() {
+    typeset -g _nsdi_in_command=1
+    builtin print -rn -- $'\e]133;C\a'
+}
+_nsdi_done() {
+    local result=$?
+    if [[ -n ${_nsdi_in_command-} ]]; then
+        unset _nsdi_in_command
+        builtin print -rn -- $'\e]133;D;'"${result}"$'\a'
+    fi
+    return 0
+}
+typeset -ga preexec_functions precmd_functions
+preexec_functions=(_nsdi_begin ${preexec_functions:#_nsdi_begin})
+precmd_functions=(_nsdi_done ${precmd_functions:#_nsdi_done})

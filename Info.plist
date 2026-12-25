@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.sg.nsdi-terminal</string>
+<key>CFBundleName</key><string>NSDI Terminal</string>
+<key>CFBundleExecutable</key><string>NSDITerminal</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>NSDI.icns</string>
+<key>CFBundleShortVersionString</key><string>3.2</string>
+<key>CFBundleVersion</key><string>5</string>
+<key>NSDocumentsFolderUsageDescription</key><string>NSDI Terminal finds project folders in Documents/codes to build your workspace list.</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>

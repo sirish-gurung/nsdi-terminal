@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+<title>NSDI Terminal</title>
+<link rel="stylesheet" href="xterm.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="xterm.js"></script>
+<script defer src="addon-fit.js"></script>
+<script defer src="sessions.js"></script>
+<script defer src="health.js"></script>
+<script defer src="app.js"></script>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="custom.css">
+<script defer src="custom.js"></script>
+<script defer src="focus.js"></script>
+<script defer src="studio.js"></script>
+<script defer src="checks.js"></script>
+<link rel="stylesheet" href="health.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><img src="nsdi.png" alt=""> NSDI <small>TERMINAL</small></div>
+  <div id="sections">
+    <button data-view="desk"><i data-icon="square.grid.2x2.fill"></i>Dashboard <kbd>⌘ 1</kbd></button>
+    <button data-view="notes"><i data-icon="note.text"></i>Sticky notes <b id="noteCount"></b></button>
+    <button data-view="ai"><i data-icon="sparkles"></i>AI station <kbd>⌘ 3</kbd></button>
+    <button data-view="health"><i data-icon="waveform.path.ecg"></i>Project health <kbd>⌘ 4</kbd></button>
+  </div>
+  <label class="search"><i data-icon="magnifyingglass"></i><input type="text" id="search" placeholder="Find project" spellcheck="false" autocomplete="off"><kbd>⌘ K</kbd></label>
+  <nav></nav>
+  <section id="nativeApps">
+    <h3>Desktop apps</h3>
+    <div><button data-desktop="chatgpt" title="Open ChatGPT Desktop beside NSDI">ChatGPT <i data-icon="arrow.up.right"></i></button>
+    <button data-desktop="claude" title="Open Claude Desktop beside NSDI">Claude <i data-icon="arrow.up.right"></i></button></div>
+  </section>
+  <button id="appearance"><i data-icon="paintpalette"></i>Customize</button>
+  <button id="add"><i data-icon="plus"></i>Add project <kbd>⌘ O</kbd></button>
+</aside>
+<main>
+  <header><button id="toggle" title="Toggle sidebar  ⌘B"><i data-icon="sidebar.leading"></i></button>
+    <span class="status"></span><span id="title">zsh</span>
+    <div id="tabs"></div> <div class="spacer"></div>
+    <button id="gitJump" title="Project health and Git  ⌘4" hidden><i data-icon="arrow.triangle.branch"></i><span>Git</span></button>
+    <button id="projectNote" title="New project sticky  ⌘N"><i data-icon="note.text"></i></button>
+    <button id="ask" title="AI station"><i data-icon="sparkles"></i>AI</button>
+    <button id="undoTile" hidden title="Restore NSDI window"><i data-icon="rectangle"></i>Restore size</button>
+    <button id="customize" title="Customize workstation"><i data-icon="slider.horizontal.3"></i>Customize</button>
+    <button id="focusChip" hidden title="Focus timer"><i data-icon="clock"></i><span></span></button>
+    <span id="hearts" aria-hidden="true"></span><time id="clock"></time>
+    <button id="configure" hidden title="Workspace layout and startup commands"><i data-icon="slider.horizontal.3"></i>Layout</button>
+    <button id="refresh" title="Rescan projects  ⌘R"><i data-icon="arrow.clockwise"></i></button>
+    <button id="more" title="Workspace options"><i data-icon="ellipsis"></i></button>
+  </header>
+  <div id="health" hidden>
+    <div id="healthBar">
+      <select id="healthProject" aria-label="Workspace"></select>
+      <select id="healthRepo" aria-label="Repository"></select>
+      <div class="spacer"></div>
+      <button id="healthReload" title="Refresh local Git and process state"><i data-icon="arrow.clockwise"></i>Refresh</button>
+      <button id="healthReturn"><i data-icon="terminal"></i>Workspace</button>
+    </div>
+    <div id="healthOverview" hidden>
+      <div class="healthCounts"></div>
+      <div id="projectFilters"></div>
+      <div id="projectHealthRows"></div>
+    </div>
+    <div id="healthSummary"></div>
+    <div id="gitInfo"></div>
+    <div id="healthTabs"></div>
+    <div id="healthBody">
+      <div id="gitItems">
+        <div id="gitFilter"><input id="gitSearch" placeholder="Filter files" spellcheck="false" autocomplete="off"><small></small></div>
+        <div id="gitList"></div>
+      </div>
+      <section id="gitPreview"><div id="gitActions"></div><div id="patch"></div></section>
+    </div>
+    <div id="healthBottom"><span id="lastScan"></span><div class="spacer"></div><span id="syncHint">Local Git data · no automatic fetch</span></div>
+  </div>
+  <div id="desk" class="page" hidden>
+    <section class="scene" data-widget="banner">
+      <div id="date"></div>
+      <div id="greeting"></div>
+      <button id="resume"></button>
+    </section>
+    <div class="metrics" data-widget="metrics">
+      <button id="shellMetric" data-metric="shells"><div class="tile mint"><i data-icon="terminal"></i></div><div><small>Live shells</small><strong id="liveCount"></strong></div></button>
+      <button id="taskMetric" data-metric="tasks"><div class="tile butter"><i data-icon="checkmark"></i></div><div><small>Tasks done</small><strong id="doneCount"></strong><div id="progress"></div></div></button>
+      <section id="focus" data-metric="timer">
+        <div class="timerLine">
+          <button id="setTimer" aria-label="Choose duration and completion sound" title="Choose duration and completion sound" aria-haspopup="dialog"><small>Focus timer</small><i data-icon="chevron.down"></i></button>
+          <button id="soundTimer" title="Choose completion sound" aria-label="Choose completion sound"></button>
+        </div>
+        <div class="timerLine">
+          <button id="timerFace" title="Set a custom time"><strong id="timeLeft"></strong></button>
+          <button id="playTimer" title="Start focus timer"></button>
+          <button id="resetTimer" title="Reset timer"><i data-icon="arrow.counterclockwise"></i></button>
+        </div>
+        <div id="quickTimes" aria-label="Session duration">
+          <button data-min="15">15m</button><button data-min="25">25m</button><button data-min="45">45m</button><button id="otherMinutes">Custom</button>
+        </div>
+      </section>
+    </div>
+    <div class="lower">
+      <section data-widget="clocks" hidden><div class="heading"><h2>World clock</h2><button id="editZones">Edit cities</button></div><div id="zones"></div></section>
+      <section data-widget="queue" hidden><div class="heading"><h2>Open tasks</h2><button id="queueAdd">+ New</button></div><div id="openTasks"></div></section>
+      <section data-widget="tools" hidden><div class="heading"><h2>AI shortcuts</h2></div><div id="assistants"></div></section>
+      <section data-widget="running" hidden><div class="heading"><h2>Running projects</h2></div><div id="runningList"></div></section>
+      <section data-widget="pins" hidden><div class="heading"><h2>Pinned projects</h2></div><div id="pinsList"></div></section>
+      <section data-widget="recent"><div class="heading"><h2>Workspaces</h2><button id="pick">Find <kbd>⌘ K</kbd></button></div><div id="recent"></div></section>
+      <section data-widget="sticky"><div class="heading"><button id="allNotes"><h2>Sticky notes</h2><i data-icon="arrow.up.right"></i></button><button class="newSticky"><i data-icon="plus"></i>New</button></div><div id="sample"></div></section>
+    </div>
+  </div>
+  <div id="notes" class="page" hidden>
+    <div class="heading"><h2>Sticky notes</h2><div class="spacer"></div><select id="filter" aria-label="Filter by project"></select><button class="newSticky"><i data-icon="plus"></i>New note</button></div>
+    <div id="board"></div>
+  </div>
+  <div id="ai" hidden>
+    <div id="divider" role="separator" title="Drag to resize AI panel" aria-label="Resize AI panel" tabindex="0" aria-orientation="vertical"></div>
+    <div id="aiTools">
+      <button id="dockMode" title="Change panel size"></button><div class="spacer"></div>
+      <button id="desktop" title="Open and position the native Mac app beside NSDI">Desktop</button>
+      <button id="closeAI" title="Close AI station"><i data-icon="xmark"></i></button>
+    </div>
+    <div id="providers">
+      <button data-site="chatgpt">ChatGPT</button><button data-site="claude">Claude</button><button data-site="openrouter">OpenRouter</button>
+      <div class="spacer"></div>
+      <button data-op="back" title="Back"><i data-icon="chevron.left"></i></button>
+      <button data-op="home" title="Return to provider"><i data-icon="house"></i></button>
+      <button data-op="reload" title="Reload"><i data-icon="arrow.clockwise"></i></button>
+      <button data-op="external" title="Open provider in default browser"><i data-icon="arrow.up.right"></i></button>
+    </div>
+    <div id="host"></div><div id="tileGuide" hidden></div><div id="webpage"></div>
+  </div>
+  <div class="content">
+    <section id="hero">
+      <div class="art"><img src="nsdi.png" alt=""></div>
+      <div class="summary">
+        <div class="label">WORKSPACE</div>
+        <h1></h1>
+        <button id="path" title="Reveal in Finder"></button>
+        <div class="actions"><button id="launch"><i data-icon="play.fill"></i>Launch workspace <kbd>↵</kbd></button><button id="pin" title="Pin project"></button></div>
+      </div>
+    </section>
+    <section class="panels">
+      <div class="row"><h2>Terminal layout</h2><div id="layouts"></div></div>
+      <div id="panes"></div>
+    </section>
+  </div>
+  <div id="sessions" hidden></div>
+  <footer><button id="code"><i data-icon="chevron.left.forwardslash.chevron.right"></i>VS Code</button>
+    <button id="fresh" title="Start a separate tab with your latest layout and commands  ⇧↵"><i data-icon="plus.rectangle"></i>New tab</button>
+    <button id="codexAgent" title="Run Codex in this project">Codex</button><button id="claudeAgent" title="Run Claude Code in this project">Claude Code</button>
+    <div class="spacer"></div><span id="shortcut"><kbd>⌃ ⌥ T</kbd> Show NSDI</span>
+  </footer>
+</main>
+<div id="menu" hidden>
+  <button id="rename">Rename workspace…</button>
+  <button id="reset">Reset layout…</button>
+  <button id="hide">Hide from list…</button>
+  <button id="restore">Show hidden projects</button>
+</div>
+<dialog><form>
+  <h2></h2>
+  <p id="notice"></p>
+  <label> Name <input id="name" required maxlength="80" spellcheck="false"></label>
+  <div id="details">
+    <label>Working folder<button type="button" id="folder"></button></label>
+    <label>Startup command <span>Optional</span><input id="command" spellcheck="false" placeholder="e.g. npm run dev"></label>
+    <div id="presets">
+      <button type="button" data-command="">Shell</button>
+      <button type="button" data-command="dev">dev</button>
+      <button type="button" data-command="codex">Codex</button>
+      <button type="button" data-command="claude">Claude</button>
+    </div>
+    <p>Runs in your interactive zsh each time you open a new tab. Leave blank for a shell prompt.</p>
+  </div>
+  <div class="end"><button type="button" id="cancel">Cancel</button><button id="save">Save</button></div>
+</form></dialog>
+<div id="toast" hidden role="status"></div>
+<dialog id="editor">
+  <div class="heading"><h2>New sticky</h2><button id="dismiss" aria-label="Close"><i data-icon="xmark"></i></button></div>
+  <input id="subject" placeholder="Title" maxlength="100" autocomplete="off">
+  <textarea id="memo" placeholder="Jot something down…" rows="4"></textarea>
+  <div id="checklist"></div>
+  <button id="appendTask"><i data-icon="plus"></i>Add task</button>
+  <select id="linkProject" aria-label="Link to a project"></select>
+  <div id="palette"></div>
+  <div class="end"><button id="trash">Delete</button><div class="spacer"></div><button id="stickPin">Pin</button><button id="store">Save sticky</button></div>
+</dialog>
+<dialog id="appearancePanel">
+  <div class="heading"><h2>Customize workstation</h2><button id="closeStyle" title="Cancel"><i data-icon="xmark"></i></button></div>
+  <div class="settingsTabs"><button data-settings="look">Appearance</button><button data-settings="widgets">Widgets</button><button data-settings="terminal">Terminal</button></div>
+  <section id="look">
+    <h3>Color theme</h3><div id="themes"></div>
+    <h3>Banner</h3><div id="banners"></div>
+    <div class="pictureButtons"><button id="choosePhoto">Choose a picture…</button><button id="forgetPhoto" hidden>Remove picture</button></div>
+    <label>Vertical crop<input id="crop" type="range" min="0" max="100"></label>
+    <label>Banner text<input id="salute" placeholder="Automatic greeting" maxlength="65"></label>
+    <label class="switch"><input id="dense" type="checkbox"> Compact spacing</label>
+  </section>
+  <section id="widgets" hidden>
+    <h3>Dashboard</h3><div id="widgetOptions"></div>
+    <h3>Quick stats</h3><div id="statOptions"></div>
+    <h3>World clock</h3><div id="zoneOptions"></div>
+    <button id="addClock">+ Add city</button>
+    <label>Focus session length (minutes)<input type="number" min="1" max="120" required id="minutes"></label>
+  </section>
+  <section id="terminal" hidden>
+    <label>Shell font size <output id="sizeText"></output><input type="range" min="10" max="24" id="fontSize"></label>
+    <pre id="termPreview">~ /projects   git:main
+❯ npm run dev
+  <b>✓</b> Ready</pre>
+    <label>AI panel width <output id="widthText"></output><input type="range" min="320" max="900" step="10" id="railWidth"></label>
+  </section>
+  <div id="settingError" hidden role="alert"></div>
+  <div class="end"><button id="defaults">Defaults</button><div class="spacer"></div><button id="discard">Cancel</button><button id="apply">Save changes</button></div>
+</dialog>
+<dialog id="timerOptions" aria-labelledby="timerTitle">
+  <form id="timerForm">
+    <div class="heading"><h2 id="timerTitle">Focus timer</h2><button type="button" id="timerClose" aria-label="Close"><i data-icon="xmark"></i></button></div>
+    <div id="minuteOptions"><button type="button" data-length="15">15 min</button><button type="button" data-length="25">25 min</button><button type="button" data-length="45">45 min</button></div>
+    <label>Custom minutes <input id="customTime" type="number" step="1" min="1" max="120" required></label>
+    <label for="chime">Completion sound</label>
+    <div class="chimeRow"><select id="chime"></select><button type="button" id="listen">Preview</button></div>
+    <p id="timerHint" role="status"></p>
+    <div class="end"><button type="button" id="timerCancel">Cancel</button><div class="spacer"></div><button type="submit" id="setFocus">Save</button><button type="submit" id="startFocus">Start</button></div>
+  </form>
+</dialog>
+</body>
+</html>

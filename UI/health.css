@@ -1,0 +1,157 @@
+/* Git is a workspace view. Shell tabs remain mounted while inspecting it. */
+body[data-view=health] footer,body[data-view=health] #hearts {display:none}
+#sections button[data-view=health] i {color:var(--alt)}
+#sections [data-view=health] {gap:9px}
+#sections [data-view=health] kbd {font-size:10px}
+nav .healthDot {flex:none;font:600 11px var(--mono);color:var(--signal);padding:1px 4px;background:color-mix(in srgb,var(--signal) 12%,transparent);border-radius:3px}
+nav .healthDot:empty {width:6px;height:6px;padding:0;box-shadow:0 0 0 1px var(--signal);background:none}
+nav .healthDot:hover {box-shadow:0 0 0 2px var(--signal)}
+nav button {gap:8px}
+nav button .healthDot~i.quick {margin:0;padding:3px;width:14px}
+nav button:not(:hover,:focus-visible) .healthDot:not([hidden])~i.quick {display:none}
+.good,[data-level=good] {--signal:var(--mint)}
+.sync,[data-level=sync] {--signal:var(--alt)}
+.warn,[data-level=warn] {--signal:#ffd581}
+.bad,[data-level=bad] {--signal:#ff9296}
+.quiet,[data-level=quiet] {--signal:var(--muted)}
+button.miniHealth,.healthTag {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;height:22px;padding:3px 6px;border-radius:4px;font:11px var(--mono);color:var(--signal);background:color-mix(in srgb,var(--signal) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--signal) 25%,transparent)}
+.projectRow .miniHealth {margin-left:auto;flex:none}
+#gitJump {min-width:36px;overflow:hidden;font:12px var(--mono);color:var(--signal,var(--alt));background:var(--panel);max-width:22%;flex:0 1 auto;gap:5px}
+#gitJump span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gitJump i {width:15px;height:15px}
+.shell.failed .live {background:#ff9296;box-shadow:0 0 6px #ff929677}
+.shell.failed .shellHeader strong {color:#ffb3aa}
+#health {display:flex;flex-direction:column;min-height:0;flex:1;gap:10px;padding:16px clamp(12px,2vw,36px) 10px;overflow:auto}
+#health select,#health input,#health button {font-size:13px;color:inherit;min-width:0}
+#health select,#health input {border:1px solid var(--line);background:var(--side);color:#edf5ff;padding:9px;border-radius:5px}
+#health button {padding:8px;white-space:nowrap}
+#health button:disabled {opacity:.43}
+#health button:hover {background:var(--hover);color:var(--accent)}
+#healthBar,#gitInfo,#healthTabs,#gitFilter,#gitActions,#healthBottom,#healthSummary,.runtime {display:flex;align-items:center;gap:9px;flex:none}
+#healthBar select {max-width:32%;flex:1}
+#health #healthReturn {color:var(--accent);background:var(--panel);border:1px solid var(--line);flex:none}
+#health i {width:15px;height:15px}
+#healthReload.checking i {animation:checking 1s linear infinite}
+@keyframes checking {to{transform:rotate(360deg)}}
+#healthSummary {align-items:stretch;gap:6px;flex-wrap:wrap;max-height:123px;overflow:auto;padding:12px;border:1px solid var(--line);background:var(--panel);box-shadow:3px 3px #0003;border-radius:6px}
+.runtime {width:100%;font:12px var(--mono);gap:12px;flex-wrap:wrap}
+.runtime strong {font:22px Pixel;overflow-wrap:anywhere;margin-right:auto}
+.runtime button.healthTag {color:var(--mint);padding:4px 8px}
+#health .jobState {font-size:12px;max-width:100%;gap:8px;background:var(--side);padding:5px 9px}
+#health .jobState:hover {background:var(--hover)}
+#gitInfo {flex-wrap:wrap;font:12px var(--mono);padding:0 0 4px;overflow-wrap:anywhere}
+#gitInfo .branchLabel {color:var(--accent);white-space:normal;word-break:break-all;max-width:65%;text-align:left;font-weight:600;gap:7px}
+#gitInfo .clip {max-width:40%}
+#gitInfo .muted,#healthBottom,#gitList p,#patch p {color:var(--muted)}
+#healthTabs {border-bottom:1px solid var(--line);gap:7px}
+#healthTabs button {padding:9px 10px;gap:7px;border-radius:4px 4px 0 0;font-weight:550}
+#healthTabs .on {color:var(--accent);box-shadow:inset 0 -2px var(--accent);background:var(--panel)}
+#healthTabs b {font:11px var(--mono);opacity:.8}
+#healthBody {display:grid;grid-template-columns:minmax(225px,32%) minmax(0,1fr);gap:12px;min-height:240px;flex:1}
+#healthBody.wide {grid-template-columns:1fr}
+#healthBody.wide #gitItems {border:none;background:none}
+#gitItems,#gitPreview {background:var(--side);border:1px solid var(--line);border-radius:5px;overflow:hidden;min-height:0;display:flex;flex-direction:column}
+#gitSearch {width:100%;font:12px var(--mono)}
+#gitSearch:focus {border-color:var(--accent)}
+#gitFilter {padding:10px;border-bottom:1px solid var(--line);font:13px var(--mono);color:var(--muted)}
+#gitList,#patch {overflow:auto;scrollbar-width:thin;flex:1;overscroll-behavior:contain}
+#gitList {padding:0 7px 14px}
+#gitList h3,#patch h3 {padding:9px 7px 5px;margin:5px 0;color:var(--alt);font:11px Bits;letter-spacing:.4px}
+#health .gitRow {width:100%;gap:10px;padding:11px 8px;text-align:left}
+#health .gitRow.chosen {background:var(--hover);box-shadow:inset 3px 0 var(--accent)}
+.gitRow b {font:600 13px var(--mono);color:var(--accent);width:13px;text-align:center}
+.gitRow b:is([data-status="A"],[data-status="?"]) {color:var(--mint)}
+.gitRow b:is([data-status="D"],[data-status="U"]) {color:#ffa5a9}
+.gitName,.branchEntry {display:grid;min-width:0;gap:5px}
+.gitName strong {font-size:13px;font-weight:550}
+.gitName small,.branchEntry small {font:11px var(--mono);color:var(--muted)}
+#gitActions {border-bottom:1px solid var(--line);background:var(--panel);min-height:51px;padding:7px 10px;flex-wrap:wrap;gap:6px}
+#gitActions:empty {display:none}
+#gitActions strong {margin-right:auto;font:12px var(--mono);min-width:58px;overflow-wrap:anywhere;white-space:normal;user-select:text}
+#gitActions button {color:var(--alt);font-size:11px;background:var(--side);padding:6px 8px;flex:none}
+#patch {background:var(--term);padding:7px 0}
+#patch pre {margin:0;font:12px/1.62 var(--mono);user-select:text;-webkit-user-select:text;tab-size:4;color:#d5dfe8;width:max-content;min-width:100%}
+#patch pre div {padding:0 14px}
+#patch .added {color:#99edb2;background:#28714a3d}
+#patch .removed {color:#ffb6b1;background:#b4373938}
+#patch .hunk {color:var(--alt);background:var(--hover)}
+#patch p,#gitList p {padding:15px;overflow-wrap:anywhere}
+#patch h3 {padding-left:12px}
+#patch .branchEntry {width:100%;text-align:left;align-items:start;justify-items:start;display:flex;flex-direction:column;padding:12px 14px;border-bottom:1px solid var(--line);border-radius:0;white-space:normal;overflow-wrap:anywhere}
+.gitEmpty {margin:20px;display:grid;gap:13px;overflow-wrap:anywhere}
+.gitEmpty button {color:var(--accent)}
+#healthBottom {font:11px var(--mono);min-height:23px}
+@media(max-width:1040px){
+  #health {padding:10px;gap:7px}
+  #healthTabs button {padding:8px 6px}
+  #healthBar button {font-size:12px;gap:5px}
+  #healthBar select {width:100px}
+  #healthSummary .runtime {gap:7px}
+  .runtime strong {font-size:18px}
+  #gitActions strong {width:100%}
+  .miniHealth {padding-inline:5px}
+  #healthSummary {max-height:97px}
+}
+@media(max-width:1220px){
+  body[data-view=project] header #gitJump span {display:none}
+  #healthBottom {font-size:10px}
+}
+.docked #gitJump span {display:none}
+.docked #gitJump {padding:4px;min-width:22px}
+#healthOverview {flex:1;display:flex;gap:15px;flex-direction:column;min-height:245px;min-width:0}
+.healthCounts,#projectFilters,.healthColumns {display:grid;gap:12px}
+.healthCounts {grid-template-columns:repeat(4,minmax(0,1fr))}
+.healthCounts div {padding:16px 13px;border-radius:5px;border:1px solid var(--line);background:var(--panel);box-shadow:2px 3px #0004}
+.healthCounts small {color:var(--muted);font:10px Bits}
+.healthCounts strong {display:block;font:31px Pixel;color:var(--accent);margin-top:6px}
+.healthCounts div:first-child strong {color:var(--alt)}
+.healthCounts div:nth-child(n+3) strong:not(:empty) {color:#eaf0f7}
+#projectFilters {display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);gap:5px}
+#projectFilters button {white-space:nowrap;color:var(--muted);font-weight:550;padding:9px 8px;border-radius:5px 5px 0 0}
+#projectFilters b {font:11px var(--mono)}
+#projectFilters button.active {background:var(--panel);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#projectHealthRows {flex:1;overflow:auto;scrollbar-width:thin;background:var(--side);border:1px solid var(--line);border-radius:6px;min-width:0}
+#projectHealthRows .healthColumns {display:grid;width:100%;grid-template-columns:1.65fr 1.1fr 1fr .9fr 1.05fr;align-items:center;text-align:left;gap:11px;padding:13px 14px;border-bottom:1px dashed var(--line);border-radius:0;font-size:13px}
+#projectHealthRows .healthColumns:first-child {position:sticky;top:0;background:var(--panel);font:11px Bits;color:var(--muted);border-bottom-style:solid}
+#projectHealthRows strong {font-weight:550}
+#projectHealthRows strong i {color:var(--alt);margin-right:8px;vertical-align:middle}
+#projectHealthRows .healthColumns>span {font:11px var(--mono);color:var(--muted)}
+#projectHealthRows span.diverged {color:var(--alt)}
+#projectHealthRows span.alert {color:#ff9e9b}
+#projectHealthRows p {padding:17px;color:var(--muted)}
+#health :is(.healthTag,.healthDot),.miniHealth {--signal:var(--muted)}
+#health .good,button.miniHealth[data-level="good"] {--signal:var(--mint)}
+#health .bad,button.miniHealth[data-level="bad"] {--signal:#ff9296}
+#health .warn,button.miniHealth[data-level="warn"] {--signal:#ffd581}
+#health .sync,button.miniHealth[data-level="sync"] {--signal:var(--alt)}
+#healthJump {max-width:25%}
+#sections [data-view=health] {white-space:nowrap}
+nav button .healthDot:not([hidden])~.quick {display:none}
+nav button:is(:hover,:focus-visible) .healthDot:not([hidden])~.quick {display:inline-block}
+@media(max-width:1030px) {
+  #health .healthColumns {grid-template-columns:1.5fr 1fr 1fr .8fr .85fr;font-size:12px;padding:11px 8px;gap:5px}
+  #health .healthColumns strong i {display:none}
+  #health .healthColumns span {font-size:10px}
+  #health .healthColumns:first-child {font-size:10px}
+  #projectFilters button {font-size:12px;padding:8px 5px}
+  #health .healthCounts small {font:12px var(--mono)}
+}
+
+#healthBar .spacer {flex:1}
+#health .muted {color:var(--muted)}
+#gitInfo .clip {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#healthOverview .healthCounts strong {font-size:29px}
+#healthBar #healthProject {font-weight:600}
+#gitInfo .healthTag {flex:none}
+#gitActions {min-height:46px}
+.shellHeader .live[title] {cursor:help}
+nav .healthDot {cursor:pointer}
+#healthReturn,#healthReload {white-space:nowrap}
+#healthBottom {white-space:normal}
+#health #gitPreview pre .added {background:#1c633d4a;color:#98f5bd}
+#health #gitPreview pre .removed {background:#9c2f3540;color:#ffa4aa}
+#health .healthCounts .alert {color:#ff9296}
+#gitList .gitRow {align-items:start}
+#desk .projectRow .miniHealth {white-space:nowrap}
+#health .projectShortcut {min-width:0}
+@media(max-width:970px){ #healthTabs button{font-size:12px;gap:5px} #healthBar #healthReturn i {display:none} }
