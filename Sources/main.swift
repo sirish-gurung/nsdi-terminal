@@ -188,7 +188,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                 library = try Library.load()
                 ready = true
                 workspaces = library.projects()
-                if testing && CommandLine.arguments.contains("--health"),let testFolder = ProcessInfo.processInfo.environment["NSDI_FIXTURE"] {
+                if testing && (CommandLine.arguments.contains("--health") || CommandLine.arguments.contains("--server")),let testFolder = ProcessInfo.processInfo.environment["NSDI_FIXTURE"] {
                     let folder = URL(fileURLWithPath:testFolder)
                     workspaces = [suggested(folder)] + children(folder).map(suggested)
                 }
@@ -372,12 +372,13 @@ if testing {
             if (sidebar) return await verifySidebar()
             if (header) return await verifyHeader()
             if (panes) return await verifyPanes()
+            if (server) return await verifyServer()
             if (greeting) return await verifyGreeting()
             if (timer) return await verifyTimer()
             if (custom) return await verifyCustom(web)
             if (studio) return await verifyStudio(web)
             return homePreview ? await loaded.then(()=>projects.length) : await checkUI()
-            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"greeting":CommandLine.arguments.contains("--greeting"),"panes":CommandLine.arguments.contains("--panes"),"header":CommandLine.arguments.contains("--header"),"sidebar":CommandLine.arguments.contains("--sidebar"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
+            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"greeting":CommandLine.arguments.contains("--greeting"),"server":CommandLine.arguments.contains("--server"),"panes":CommandLine.arguments.contains("--panes"),"header":CommandLine.arguments.contains("--header"),"sidebar":CommandLine.arguments.contains("--sidebar"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
             switch result {
             case .success(let value):
                 try? files.removeItem(at:Preferences.file)

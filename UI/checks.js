@@ -550,3 +550,46 @@ async function verifyGreeting() {
   edit('SG')
   return 'Placeholder, inline edit, Customize, cancel, clear and older settings OK'
 }
+
+// Run with --check --server and NSDI_FIXTURE pointing at a folder of test projects:
+// node (pnpm dev script), up (dev script, server already running) and plain (no server).
+async function verifyServer() {
+  await studioReady
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const check = (ok,message)=>{ if (!ok) throw Error(message) }
+  const screen = item => {
+    const buffer = item.term.buffer.active
+    return Array.from({length:buffer.length},(_,i)=>buffer.getLine(i)?.translateToString(true)).join('\n')
+  }
+  const play = async name => {
+    const project = projects.find(p=>p.name===name)
+    project.layout = 'trio'
+    project.panes = ['One','Two','Three'].map(name=>({name,path:project.path,command:''}))
+    drawList()
+    const row = [...$('nav').querySelectorAll('button')].find(row=>row.dataset.workspacePath===project.path)
+    row.querySelector('.quick').click()
+    for (let i=0; i<80 && !(activeSet(project)?.panes.every(item=>item.id)); i++) await wait(100)
+    await wait(2500)
+    return {project,panes:activeSet(project).panes}
+  }
+  const node = await play('node')
+  check(node.panes[0].pane.command==='pnpm run dev' && node.panes[0].busy,'Server did not start: '+screen(node.panes[0]))
+  check(node.panes.slice(1).every(item=>!item.pane.command && !item.busy),'Only the first terminal runs it')
+  check(!node.project.panes[0].command,'Saved layout changed')
+  let ports = []
+  for (let i=0; i<30 && !ports.length; i++) {
+    await wait(300)
+    ports = (await bridge('health',{kind:'server',path:node.project.path})).ports
+  }
+  check(ports.length===1,'Running server not detected: '+ports+' '+screen(node.panes[0]))
+  await launch(true)
+  await wait(600)
+  check(activeSet(node.project).panes.every(item=>!item.pane.command),'New tab started the server again')
+
+  const up = await play('up')
+  check(!up.panes[0].pane.command && !up.panes[0].busy,'Started a second server')
+  check($('#toast').textContent.startsWith('Server already running on :'),'No notice: '+$('#toast').textContent)
+  const plain = await play('plain')
+  check(!plain.panes[0].pane.command && plain.panes[0].id,'Plain project should open a shell')
+  return 'Server auto-start, already running and no server OK'
+}

@@ -2,7 +2,7 @@ import Foundation
 
 // Run local queries off the main thread. Do not refresh the index, invoke
 // a pager, fetch remote objects, or let a slow repository block the terminal.
-private func inspect(_ tool:String, _ args:[String], at directory:String, limit:Int=2_000_000, emptyExit:Bool=false) throws -> Data {
+func inspect(_ tool:String, _ args:[String], at directory:String, limit:Int=2_000_000, emptyExit:Bool=false) throws -> Data {
     let job = Process()
     job.executableURL = URL(fileURLWithPath:tool)
     job.currentDirectoryURL = URL(fileURLWithPath:directory)
@@ -199,6 +199,10 @@ final class ProjectHealth {
         if kind=="ports" {
             let ids = shells.mapValues { $0.processID }
             return work(reply) { try Self.ports(ids) }
+        }
+        if kind=="server" {
+            guard let path=input["path"] as? String, path.hasPrefix("/") else { throw Problem("Choose a project folder.") }
+            return work(reply) { try DevServer.find(path) }
         }
         if kind=="scan" {
             let path = input["path"] as? String

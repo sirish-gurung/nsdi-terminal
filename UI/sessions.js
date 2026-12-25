@@ -233,6 +233,26 @@ function closeTab(project,tab) {
   })
 }
 
+// Starting a project also runs its server in the first terminal. A startup
+// command saved in Layout wins, unless it would start the same server twice.
+async function startFirst(item) {
+  const saved = item.pane.command
+  try {
+    const server = await bridge('health',{kind:'server',path:item.pane.path})
+    if (item.closed) return
+    const same = command => command.replace(/^(npm|pnpm|yarn|bun)( run)? /,'')
+    if (server.command && (!saved || same(saved) === same(server.command))) {
+      const up = server.ports.length > 0
+      item.pane = {...item.pane,command:up ? '' : saved || server.command}
+      if (up) toast('Server already running on :' + server.ports.join(', :'))
+    }
+  } catch (err) {
+    if (item.closed) return
+    toast('Could not check for a running server: ' + err)
+  }
+  return startPane(item)
+}
+
 async function launch(fresh = false, agent = null) {
   if (!current || busy) return
   const project = current
@@ -258,7 +278,7 @@ async function launch(fresh = false, agent = null) {
     tab.focused = tab.panes[0]
     if (current === project && view === 'project') select(project,true)
     else { tab.el.hidden = true; drawList() }
-    const results = await Promise.allSettled(tab.panes.map(startPane))
+    const results = await Promise.allSettled(tab.panes.map((item,i) => !i && !fresh ? startFirst(item) : startPane(item)))
     const failed = results.find(result=>result.status === 'rejected')
     if (failed) throw failed.reason
   } finally { busy = false }
