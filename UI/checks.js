@@ -271,3 +271,60 @@ async function verifyHealth() {
   await wait(300)
   return 'Verified three repositories, staged + unstaged, untracked, refs, stash, history, compare, ports, failed + successful commands'
 }
+
+async function verifyLinks() {
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const check = (ok,message)=>{ if (!ok) throw Error(message) }
+  const surface = make('div','screen')
+  surface.style.cssText = 'position:fixed;inset:0;z-index:9999'
+  document.body.append(surface)
+  const term = new Terminal({cols:40,rows:12})
+  term.open(surface)
+  enableLinks(term,surface)
+  await new Promise(done=>term.write([
+    '  Local:   \x1b[36mhttp://localhost:\x1b[1m5199\x1b[22m/\x1b[39m',
+    '日本 (http://192.168.1.108:5199/a_(b)).',
+    'https://example.com/' + 'x'.repeat(50) + ' end',
+    'file:///etc/passwd',
+    '\x1b]8;;https://example.com/docs\x07docs\x1b]8;;\x07'
+  ].join('\r\n'),done))
+  check(findLinks(term,1)[0].text==='http://localhost:5199/','Styled URL')
+  const wide = findLinks(term,2)[0]
+  check(wide.text==='http://192.168.1.108:5199/a_(b)' && wide.range.start.x===7,'Wide characters or punctuation')
+  check(findLinks(term,3)[0].text.length===70 && findLinks(term,4)[0].text.length===70,'Wrapped URL')
+  check(!findLinks(term,5).length,'Only web links')
+
+  const opened = []
+  const original = openLink
+  openLink = async (event,url) => { if (event.button===0) opened.push(await bridge('link',{url})) }
+  const screen = surface.querySelector('.xterm-screen')
+  const mouse = async (type,col,row,button=0) => {
+    const box = screen.getBoundingClientRect()
+    screen.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,view:window,button,detail:1,
+      buttons:type==='mousedown'?1:0,
+      clientX:box.left+(col-.5)*box.width/term.cols,clientY:box.top+(row-.5)*box.height/term.rows}))
+    await wait(80)
+  }
+  const click = async (col,row,button) => {
+    for (const type of ['mousemove','mousedown','mouseup']) await mouse(type,col,row,button)
+  }
+  await click(15,1)
+  check(opened.join()==='http://localhost:5199/','Click: '+opened)
+  await click(3,1)
+  await click(15,1,2)
+  check(opened.length===1,'Opened outside a link or on right-click')
+  await click(2,6)
+  check(opened[1]==='https://example.com/docs','Embedded link: '+opened)
+  await mouse('mousemove',13,1)
+  await mouse('mousedown',13,1)
+  await mouse('mousemove',20,1)
+  await mouse('mouseup',20,1)
+  check(term.hasSelection() && opened.length===2,'Dragging opened a link')
+  for (const url of ['file:///etc/passwd','javascript:alert(1)']) {
+    check(await bridge('link',{url}).then(()=>false,()=>true),'Accepted '+url)
+  }
+  openLink = original
+  term.dispose()
+  surface.remove()
+  return 'Styled, wrapped, wide, embedded links; click, right-click, drag and scheme checks OK'
+}

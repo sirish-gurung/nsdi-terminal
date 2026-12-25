@@ -133,6 +133,7 @@ function attachPane(tab, pane) {
   tab.el.append(frame)
   term.open(surface)
   monitorPrompt(item)
+  enableLinks(term,surface)
   term.onData(text => {
     if (item.id) bridge('input',{id:item.id,text})
   })

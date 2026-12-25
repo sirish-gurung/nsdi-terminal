@@ -215,6 +215,14 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                 guard let value = input["value"] as? String, !value.isEmpty else { throw Problem("Select a value to copy.") }
                 NSPasteboard.general.clearContents()
                 return reply(NSPasteboard.general.setString(value,forType:.string),nil)
+            case "link":
+                guard let text = input["url"] as? String, let url = URL(string:text),
+                      ["http","https"].contains(url.scheme?.lowercased() ?? ""), url.host != nil else {
+                    throw Problem("That link can't be opened.")
+                }
+                if testing { return reply(url.absoluteString,nil) }
+                guard NSWorkspace.shared.open(url) else { throw Problem("Could not open your default browser.") }
+                return reply(true,nil)
             case "preferences":
                 return reply(try Preferences.read(),nil)
             case "customize":
@@ -349,11 +357,12 @@ if testing {
                 return document.querySelector("#healthOverview")?.innerText
             }
             if (gitTest) return await verifyHealth()
+            if (links) return await verifyLinks()
             if (timer) return await verifyTimer()
             if (custom) return await verifyCustom(web)
             if (studio) return await verifyStudio(web)
             return homePreview ? await loaded.then(()=>projects.length) : await checkUI()
-            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
+            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
             switch result {
             case .success(let value):
                 try? files.removeItem(at:Preferences.file)
