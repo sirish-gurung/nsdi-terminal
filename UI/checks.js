@@ -487,10 +487,21 @@ async function verifyPanes() {
   shut(four)
   await wait(100)
   check(!activeSet(project) && !byID.size && !$('.content').hidden,'Closing the last terminal closes the tab')
+
+  for (const [button,name,command] of [['#codexAgent','Codex','codex'],['#claudeAgent','Claude Code','claude']]) {
+    $(button).click()
+    await until(()=>activeSet(project)?.panes[0]?.id,name+' button did not open a terminal: '+$('#toast').textContent)
+    const agent = activeSet(project)
+    check(agent.layout==='single' && agent.panes.length===1 && agent.panes[0].pane.command===command,name+' terminal')
+    check(agent.panes[0].frame.querySelector('.shellHeader strong').textContent===name,name+' title')
+    // Close before the shell finishes loading so the agent itself never runs.
+    removeTab(project,agent)
+    await until(()=>!busy,name+' launch did not finish')
+  }
   project.layout = 'trio'
   await launch()
   await wait(1500)
-  return 'Close idle, running, expanded and last terminals OK'
+  return 'Close idle, running, expanded and last terminals, agent buttons OK'
 }
 
 async function verifyGreeting() {

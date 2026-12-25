@@ -271,7 +271,7 @@ async function launch(fresh = false, agent = null) {
     group.active = tab
     $('#sessions').append(tab.el)
     if (agent) {
-      attachPane(tab,{name:agent === 'codex' ? 'Codex' : 'Claude Code',path:project.path,command:agent})
+      attachPane(project,tab,{name:agent === 'codex' ? 'Codex' : 'Claude Code',path:project.path,command:agent})
     } else {
       for (const pane of project.panes.slice(0,layouts[layout][2])) attachPane(project,tab,pane)
     }
