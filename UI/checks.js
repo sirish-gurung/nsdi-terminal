@@ -339,15 +339,15 @@ async function verifySidebar() {
   const wide = aside.clientWidth
   $('#toggle').click()
   await wait(100)
-  check(aside.offsetWidth===76 && wide>200,'Icon rail width '+aside.offsetWidth)
+  check(aside.offsetWidth===60 && wide>200,'Icon rail width '+aside.offsetWidth)
   const targets = all('aside button, aside .search')
   for (const el of targets) {
     const box = el.getBoundingClientRect()
-    check(box.width>=36 && box.height>=34 && box.left>=0 && box.right<=76,'Icon size: '+el.title+' '+box.width+'x'+box.height)
+    check(box.width>=36 && box.height>=34 && box.left>=0 && box.right<=60,'Icon size: '+el.title+' '+box.width+'x'+box.height)
     check(el.title,'Icon has no tooltip')
     check([...el.querySelectorAll('i')].filter(i=>i.offsetWidth).length===1,'One icon each: '+el.title)
   }
-  check(aside.scrollWidth<=76,'Rail overflows')
+  check(aside.scrollWidth<=60,'Rail overflows')
   for (const [name,short] of [['sochai','S'],['sochai-website','SW'],['my_big app','MB'],['école','É'],['','?']]) {
     check(initials(name)===short,'Initials of '+name+': '+initials(name))
   }
@@ -368,11 +368,11 @@ async function verifySidebar() {
   // The test window is 1100px wide, so pairing closes the sidebar by itself.
   document.body.classList.add('paired')
   await wait(50)
-  check(aside.offsetWidth===76,'Paired window keeps the rail')
+  check(aside.offsetWidth===60,'Paired window keeps the rail')
   toggleSidebar()
   check(aside.offsetWidth===215,'Open while paired')
   toggleSidebar()
-  check(aside.offsetWidth===76,'Close while paired')
+  check(aside.offsetWidth===60,'Close while paired')
   document.body.classList.remove('paired')
   await wait(50)
   check(aside.clientWidth===wide,'Unpairing restores the sidebar')
@@ -384,7 +384,8 @@ async function verifySidebar() {
   await launch()
   await wait(700)
   const badge = $('aside nav .live')?.getBoundingClientRect()
-  check(badge?.width && badge.right<=76,'Running badge')
+  check($('#toggle').getBoundingClientRect().left>=72,'Header controls sit under the window buttons')
+  check(badge?.width && badge.right<=60,'Running badge')
   return 'Icon rail, tooltips, navigation, search and paired window OK'
 }
 

@@ -339,22 +339,28 @@ body[data-banner=plain] #crop {display:none}
   #desk .metrics #focus {padding-inline:6px}
 }
 
-/* A closed sidebar keeps its icons. 76px leaves room for the window buttons. */
+/* A closed sidebar keeps its icons. The window buttons reach about 10px past it, so the
+   divider starts below the header and the header controls stay clear of them. */
 #nativeApps .appMark,nav .initials {display:none}
-aside.mini,body.withSidebar:is(.docked,.paired) aside.mini {width:76px;padding:0 10px 10px}
-aside.mini .brand {margin:38px 0 12px;justify-content:center;font-size:0;gap:0}
+aside.mini,body.withSidebar:is(.docked,.paired) aside.mini {width:60px;padding:0 8px 8px;border-right-color:transparent;position:relative}
+aside.mini::after {content:'';position:absolute;top:59px;bottom:0;right:-1px;width:1px;background:var(--line)}
+body:has(#sessions:not([hidden])) aside.mini::after {top:48px}
+@media(max-height:665px) {aside.mini::after {top:47px}}
+body:is([data-view=project],.docked) aside.mini~main header {padding-left:14px}
+aside.mini .brand {margin:38px 0 10px;justify-content:center;font-size:0;gap:0}
+aside.mini .brand img {width:34px}
 aside.mini :is(.brand small,kbd,#sections b,.search input,nav button span,nav .healthDot,nav .quick,nav p,#nativeApps h3,#nativeApps i:not(.appMark)) {display:none}
-aside.mini :is(#sections button,nav button,#nativeApps button,#appearance,#add) {width:100%;height:36px;padding:0;gap:0;justify-content:center;font-size:0;flex:none}
+aside.mini :is(#sections button,nav button,#nativeApps button,#appearance,#add) {width:100%;height:34px;padding:0;gap:0;justify-content:center;font-size:0;flex:none}
 aside.mini #sections {padding-bottom:10px;margin-bottom:10px}
-aside.mini .search {padding:0;height:36px;flex:none;justify-content:center;cursor:pointer}
+aside.mini .search {padding:0;height:34px;flex:none;justify-content:center;cursor:pointer}
 aside.mini .search:hover {background:var(--hover);color:white}
 aside.mini nav {margin:8px 0;padding:0}
 aside.mini nav h3 {height:1px;margin:8px 12px;overflow:hidden;font-size:0;background:var(--line)}
 aside.mini nav h3:first-child {display:none}
 aside.mini nav button {position:relative}
-aside.mini nav button i:first-child {width:36px;height:28px}
-aside.mini nav .initials {display:block;position:absolute;inset:7px 0 0;text-align:center;font:700 11px/26px var(--mono);color:#10151d;pointer-events:none}
-aside.mini nav :is(.live,.ended) {position:absolute;right:6px;bottom:3px;box-shadow:0 0 0 2px var(--side)}
+aside.mini nav button i:first-child {width:32px;height:26px}
+aside.mini nav .initials {display:block;position:absolute;inset:6px 0 0;text-align:center;font:700 11px/26px var(--mono);color:#10151d;pointer-events:none}
+aside.mini nav :is(.live,.ended) {position:absolute;right:3px;bottom:2px;box-shadow:0 0 0 2px var(--side)}
 aside.mini #nativeApps {padding:8px 0}
 aside.mini #nativeApps div {flex-direction:column}
 aside.mini #nativeApps .appMark {display:block;width:16px;height:16px}
@@ -362,8 +368,8 @@ aside.mini #add {margin-top:4px}
 
 /* Line clamping adds a stray ellipsis after an inline button, so the name truncates itself. */
 #desk #greeting.named {display:block;max-height:2.3em}
-#desk #greeting button {display:inline-block;max-width:calc(100% - .5em);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:bottom;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;text-align:left;background:none;border-radius:2px}
+#desk #greeting button {display:inline-block;max-width:calc(100% - .5em);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:bottom;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;text-align:left;background:none;border-radius:0}
 #desk #greeting button:hover {color:var(--accent);background:none}
 #desk #greeting button.blank {color:#ffc98d;border-bottom:3px dashed currentColor}
-#desk #greeting input {width:7em;max-width:100%;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;background:#040f1fcc;border-bottom:3px solid var(--accent);border-radius:2px}
+#desk #greeting input {width:7em;max-width:100%;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;background:#040f1fcc;border-bottom:3px solid var(--accent);border-radius:0}
 #desk #greeting input::placeholder {color:#fff8e88c}
