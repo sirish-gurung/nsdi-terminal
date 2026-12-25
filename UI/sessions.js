@@ -6,12 +6,35 @@ const byID = new Map()
 function activeSet(project) {
   return sessions.get(project?.path)?.active
 }
+// Beside another app or the AI panel, a narrow window starts with the sidebar closed.
+function sidebarCrowded() {
+  return innerWidth<=1250 && (docked || document.body.classList.contains('paired'))
+}
+function sidebarOpen() {
+  const state = document.body.classList
+  return !state.contains('collapsed') && (!sidebarCrowded() || state.contains('withSidebar'))
+}
+function syncSidebar() {
+  const open = sidebarOpen()
+  $('aside').classList.toggle('mini',!open)
+  $('#toggle').setAttribute('aria-expanded',String(open))
+}
+function openSidebar() {
+  document.body.classList.remove('collapsed')
+  if (sidebarCrowded()) document.body.classList.add('withSidebar')
+  syncSidebar()
+}
 function toggleSidebar() {
-  if ((docked || document.body.classList.contains('paired')) && innerWidth<=1250) {
-    document.body.classList.remove('collapsed')
-    document.body.classList.toggle('withSidebar')
-    positionRail()
-  } else document.body.classList.toggle('collapsed')
+  if (!sidebarOpen()) openSidebar()
+  else {
+    if (sidebarCrowded()) document.body.classList.remove('withSidebar')
+    else document.body.classList.add('collapsed')
+    // A hidden search must not keep filtering the project icons.
+    if (search.value) { search.value = ''; drawList() }
+    search.blur()
+    syncSidebar()
+  }
+  positionRail()
   if (!$('#sessions').hidden) activeSet(current)?.focused.term.focus()
 }
 function showSessions(project, configure) {
@@ -208,5 +231,9 @@ async function launch(fresh = false, agent = null) {
 
 document.addEventListener('DOMContentLoaded',() => {
   $('#toggle').onclick = toggleSidebar
+  $('.search').addEventListener('click',() => { if (!sidebarOpen()) focusSearch() })
+  // Docking, pairing and resizing can all open or close the sidebar.
+  new MutationObserver(syncSidebar).observe(document.body,{attributes:true,attributeFilter:['class']})
+  addEventListener('resize',syncSidebar)
   $('#configure').onclick = () => select(current,false,true)
 })

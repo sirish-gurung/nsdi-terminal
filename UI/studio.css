@@ -217,7 +217,6 @@ textarea,select {font:14px -apple-system,sans-serif;border-radius:5px;padding:10
 #sessions {background:#151226}
 #title {max-width:35%}
 [data-view=project] header {gap:4px;padding-inline:13px}
-[data-view=project].collapsed header {padding-left:90px}
 [data-view=project] #title {max-width:28%}
 [data-view=project] .pair .close {padding:4px}
 [data-view=project] #tabs {flex-shrink:1}

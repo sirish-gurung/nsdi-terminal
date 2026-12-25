@@ -24,20 +24,20 @@
 <aside>
   <div class="brand"><img src="nsdi.png" alt=""> NSDI <small>TERMINAL</small></div>
   <div id="sections">
-    <button data-view="desk"><i data-icon="square.grid.2x2.fill"></i>Dashboard <kbd>⌘ 1</kbd></button>
-    <button data-view="notes"><i data-icon="note.text"></i>Sticky notes <b id="noteCount"></b></button>
-    <button data-view="ai"><i data-icon="sparkles"></i>AI station <kbd>⌘ 3</kbd></button>
-    <button data-view="health"><i data-icon="waveform.path.ecg"></i>Project health <kbd>⌘ 4</kbd></button>
+    <button data-view="desk" title="Dashboard  ⌘1"><i data-icon="square.grid.2x2.fill"></i>Dashboard <kbd>⌘ 1</kbd></button>
+    <button data-view="notes" title="Sticky notes  ⌘2"><i data-icon="note.text"></i>Sticky notes <b id="noteCount"></b></button>
+    <button data-view="ai" title="AI station  ⌘3"><i data-icon="sparkles"></i>AI station <kbd>⌘ 3</kbd></button>
+    <button data-view="health" title="Project health  ⌘4"><i data-icon="waveform.path.ecg"></i>Project health <kbd>⌘ 4</kbd></button>
   </div>
-  <label class="search"><i data-icon="magnifyingglass"></i><input type="text" id="search" placeholder="Find project" spellcheck="false" autocomplete="off"><kbd>⌘ K</kbd></label>
+  <label class="search" title="Find project  ⌘K"><i data-icon="magnifyingglass"></i><input type="text" id="search" placeholder="Find project" spellcheck="false" autocomplete="off"><kbd>⌘ K</kbd></label>
   <nav></nav>
   <section id="nativeApps">
     <h3>Desktop apps</h3>
-    <div><button data-desktop="chatgpt" title="Open ChatGPT Desktop beside NSDI">ChatGPT <i data-icon="arrow.up.right"></i></button>
-    <button data-desktop="claude" title="Open Claude Desktop beside NSDI">Claude <i data-icon="arrow.up.right"></i></button></div>
+    <div><button data-desktop="chatgpt" title="Open ChatGPT Desktop beside NSDI"><i class="appMark" data-icon="bubble.left.fill"></i>ChatGPT <i data-icon="arrow.up.right"></i></button>
+    <button data-desktop="claude" title="Open Claude Desktop beside NSDI"><i class="appMark" data-icon="asterisk"></i>Claude <i data-icon="arrow.up.right"></i></button></div>
   </section>
-  <button id="appearance"><i data-icon="paintpalette"></i>Customize</button>
-  <button id="add"><i data-icon="plus"></i>Add project <kbd>⌘ O</kbd></button>
+  <button id="appearance" title="Customize"><i data-icon="paintpalette"></i>Customize</button>
+  <button id="add" title="Add project  ⌘O"><i data-icon="plus"></i>Add project <kbd>⌘ O</kbd></button>
 </aside>
 <main>
   <header><button id="toggle" title="Toggle sidebar  ⌘B"><i data-icon="sidebar.leading"></i></button>

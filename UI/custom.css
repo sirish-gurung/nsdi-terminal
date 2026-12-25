@@ -144,8 +144,6 @@ output {margin-left:8px}
   #providers .spacer {flex-basis:100%;height:0}
 }
 @media(max-width:1250px){
-  .docked aside,.paired aside {display:none}
-  .docked header,.paired header {padding-left:84px!important}
   .docked .set:not(.zoom):not(.single) {grid-template-columns:1fr}
   .docked .set.trio .shell:first-child {grid-row:span 1}
 }
@@ -229,7 +227,6 @@ body.docked .shellHeader .clip {max-width:80%}
 #minutes {appearance:auto}
 #toast,#appearancePanel {color:#f2f6fa}
 @media(max-width:1250px) {
-  body.docked:not(.collapsed):has(aside) header {padding-left:88px!important}
   body.docked main {min-width:0}
   .docked .set:not(.zoom):not(.single) {grid-template-columns:1fr}
   .docked .set.trio .shell:first-child {grid-row:span 1}
@@ -245,7 +242,7 @@ body.docked .shellHeader .clip {max-width:80%}
   #desk .scene #resume {font-size:11px}
 }
 @media(max-width:1250px) {
-  body.withSidebar:is(.docked,.paired) aside {display:flex;width:215px}
+  body.withSidebar:is(.docked,.paired) aside {width:215px}
   body.withSidebar:is(.docked,.paired) header {padding-left:9px!important}
   body.withSidebar.docked #title,body.withSidebar.docked #projectNote,body.withSidebar.docked #more,body.withSidebar.docked #refresh {display:none}
   body.withSidebar.docked #tabs {flex:1}
@@ -341,3 +338,24 @@ body[data-banner=plain] #crop {display:none}
   #focus #quickTimes button {font-size:10px}
   #desk .metrics #focus {padding-inline:6px}
 }
+
+/* A closed sidebar keeps its icons. 76px leaves room for the window buttons. */
+#nativeApps .appMark,nav .initials {display:none}
+aside.mini,body.withSidebar:is(.docked,.paired) aside.mini {width:76px;padding:0 10px 10px}
+aside.mini .brand {margin:38px 0 12px;justify-content:center;font-size:0;gap:0}
+aside.mini :is(.brand small,kbd,#sections b,.search input,nav button span,nav .healthDot,nav .quick,nav p,#nativeApps h3,#nativeApps i:not(.appMark)) {display:none}
+aside.mini :is(#sections button,nav button,#nativeApps button,#appearance,#add) {width:100%;height:36px;padding:0;gap:0;justify-content:center;font-size:0;flex:none}
+aside.mini #sections {padding-bottom:10px;margin-bottom:10px}
+aside.mini .search {padding:0;height:36px;flex:none;justify-content:center;cursor:pointer}
+aside.mini .search:hover {background:var(--hover);color:white}
+aside.mini nav {margin:8px 0;padding:0}
+aside.mini nav h3 {height:1px;margin:8px 12px;overflow:hidden;font-size:0;background:var(--line)}
+aside.mini nav h3:first-child {display:none}
+aside.mini nav button {position:relative}
+aside.mini nav button i:first-child {width:36px;height:28px}
+aside.mini nav .initials {display:block;position:absolute;inset:7px 0 0;text-align:center;font:700 11px/26px var(--mono);color:#10151d;pointer-events:none}
+aside.mini nav :is(.live,.ended) {position:absolute;right:6px;bottom:3px;box-shadow:0 0 0 2px var(--side)}
+aside.mini #nativeApps {padding:8px 0}
+aside.mini #nativeApps div {flex-direction:column}
+aside.mini #nativeApps .appMark {display:block;width:16px;height:16px}
+aside.mini #add {margin-top:4px}

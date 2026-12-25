@@ -39,10 +39,14 @@ function paint(el) {
 function compact(path) {
   return path.startsWith(home + '/') ? '~' + path.slice(home.length) : path
 }
+// sochai -> S, sochai-website -> SW
+function initials(name) {
+  const words = name.match(/[\p{L}\p{N}]+/gu) || [name.trim() || '?']
+  return words.slice(0,2).map(word => [...word][0]).join('').toUpperCase()
+}
 function focusSearch() {
   if ($('dialog[open]')) return
-  document.body.classList.remove('collapsed')
-  if (docked || document.body.classList.contains('paired')) document.body.classList.add('withSidebar')
+  openSidebar()
   search.focus()
   search.select()
 }
@@ -64,7 +68,10 @@ function drawList() {
       const row = make('button',p === current ? 'active' : '')
       row.title = compact(p.path)
       row.dataset.workspacePath = p.path
-      row.append(icon(p.pinned ? 'star.fill' : 'folder'), make('span','',p.name))
+      const short = make('small','initials',initials(p.name))
+      short.setAttribute('aria-hidden','true')
+      row.setAttribute('aria-label',p.name)
+      row.append(icon(p.pinned ? 'star.fill' : 'folder'), short, make('span','',p.name))
       if (activeSet(p)) {
         const running = sessions.get(p.path).tabs.some(tab=>tab.panes.some(item=>item.id))
         row.append(make('b',running ? 'live' : 'ended'))

@@ -328,3 +328,62 @@ async function verifyLinks() {
   surface.remove()
   return 'Styled, wrapped, wide, embedded links; click, right-click, drag and scheme checks OK'
 }
+
+async function verifySidebar() {
+  await studioReady
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  const check = (ok,message)=>{ if (!ok) throw Error(message) }
+  const aside = $('aside')
+  // Customize is hidden on the dashboard, so start from a project.
+  $('nav button').click()
+  const wide = aside.clientWidth
+  $('#toggle').click()
+  await wait(100)
+  check(aside.offsetWidth===76 && wide>200,'Icon rail width '+aside.offsetWidth)
+  const targets = all('aside button, aside .search')
+  for (const el of targets) {
+    const box = el.getBoundingClientRect()
+    check(box.width>=36 && box.height>=34 && box.left>=0 && box.right<=76,'Icon size: '+el.title+' '+box.width+'x'+box.height)
+    check(el.title,'Icon has no tooltip')
+    check([...el.querySelectorAll('i')].filter(i=>i.offsetWidth).length===1,'One icon each: '+el.title)
+  }
+  check(aside.scrollWidth<=76,'Rail overflows')
+  for (const [name,short] of [['sochai','S'],['sochai-website','SW'],['my_big app','MB'],['école','É'],['','?']]) {
+    check(initials(name)===short,'Initials of '+name+': '+initials(name))
+  }
+  const marks = all('aside nav .initials')
+  check(marks.length===projects.length && marks.every(el=>el.offsetWidth && el.textContent),'Project initials')
+  $('[data-view=notes]').click()
+  check(view==='notes' && !sidebarOpen(),'Navigation from the rail')
+  $('nav button').click()
+  check(view==='project' && !sidebarOpen(),'Project from the rail')
+  $('.search').click()
+  await wait(50)
+  check(sidebarOpen() && !aside.classList.contains('mini') && document.activeElement===search,'Search opens the sidebar')
+  search.value = 'no such project'
+  search.oninput?.()
+  toggleSidebar()
+  check(!search.value && all('nav button').length===projects.length,'Rail kept the search filter')
+  toggleSidebar()
+  // The test window is 1100px wide, so pairing closes the sidebar by itself.
+  document.body.classList.add('paired')
+  await wait(50)
+  check(aside.offsetWidth===76,'Paired window keeps the rail')
+  toggleSidebar()
+  check(aside.offsetWidth===215,'Open while paired')
+  toggleSidebar()
+  check(aside.offsetWidth===76,'Close while paired')
+  document.body.classList.remove('paired')
+  await wait(50)
+  check(aside.clientWidth===wide,'Unpairing restores the sidebar')
+  check(all('aside nav .initials').every(el=>!el.offsetWidth),'Initials in the full sidebar')
+  toggleSidebar()
+  const first = {...projects[0],layout:'single',panes:[{name:'Test shell',command:'',path:home}]}
+  projects[0] = first
+  select(first)
+  await launch()
+  await wait(700)
+  const badge = $('aside nav .live')?.getBoundingClientRect()
+  check(badge?.width && badge.right<=76,'Running badge')
+  return 'Icon rail, tooltips, navigation, search and paired window OK'
+}

@@ -27,7 +27,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
         for name in ["magnifyingglass","plus","arrow.clockwise","ellipsis","play.fill","star","star.fill",
                      "chevron.left.forwardslash.chevron.right","plus.rectangle","folder","terminal","pencil",
                      "rectangle","rectangle.split.2x1","rectangle.split.1x2","rectangle.split.2x2",
-                     "square.grid.2x2.fill","note.text","sparkles","clock","arrow.right","arrow.up.right","arrow.counterclockwise","pause.fill","speaker.wave.2.fill","speaker.slash.fill","chevron.down","checkmark","pin.fill","trash","chevron.left","house","square.and.arrow.up","cpu","sidebar.left","xmark","arrow.up.left.and.arrow.down.right","arrow.down.right.and.arrow.up.left","slider.horizontal.3","sidebar.leading","plus.square","paintpalette","point.3.connected.trianglepath.dotted","point.topleft.down.to.point.bottomright.curvepath","arrow.triangle.branch","waveform.path.ecg","doc.on.doc","chevron.right","stop.fill"] {
+                     "square.grid.2x2.fill","note.text","sparkles","clock","arrow.right","arrow.up.right","arrow.counterclockwise","pause.fill","speaker.wave.2.fill","speaker.slash.fill","chevron.down","checkmark","pin.fill","trash","chevron.left","house","square.and.arrow.up","cpu","sidebar.left","xmark","arrow.up.left.and.arrow.down.right","arrow.down.right.and.arrow.up.left","slider.horizontal.3","sidebar.leading","plus.square","paintpalette","point.3.connected.trianglepath.dotted","point.topleft.down.to.point.bottomright.curvepath","arrow.triangle.branch","waveform.path.ecg","doc.on.doc","chevron.right","stop.fill","bubble.left.fill","asterisk"] {
             guard let image = NSImage(systemSymbolName:name, accessibilityDescription:nil) else { continue }
             let picture = NSImage(size:NSSize(width:64,height:64))
             picture.lockFocus()
@@ -94,7 +94,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
             self?.browser.callAsyncJavaScript("stationStatus(key,host)",arguments:["key":key,"host":host],in:nil,in:.page)
         }
         window.center()
-        window.setFrameAutosaveName("NSDIWindow")
+        if !testing { window.setFrameAutosaveName("NSDIWindow") }
         if !testing {
             installShortcut()
             show()
@@ -358,11 +358,12 @@ if testing {
             }
             if (gitTest) return await verifyHealth()
             if (links) return await verifyLinks()
+            if (sidebar) return await verifySidebar()
             if (timer) return await verifyTimer()
             if (custom) return await verifyCustom(web)
             if (studio) return await verifyStudio(web)
             return homePreview ? await loaded.then(()=>projects.length) : await checkUI()
-            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
+            """, arguments:["allHealth":CommandLine.arguments.contains("--all-health"),"gitTest":CommandLine.arguments.contains("--health"),"sidebar":CommandLine.arguments.contains("--sidebar"),"links":CommandLine.arguments.contains("--links"),"timer":CommandLine.arguments.contains("--timer"),"native":CommandLine.arguments.contains("--desktop"),"panel":CommandLine.arguments.contains("--panel"),"custom":CommandLine.arguments.contains("--custom"),"web":CommandLine.arguments.contains("--web"),"studio":CommandLine.arguments.contains("--studio"),"homePreview":CommandLine.arguments.contains("--home")], in:nil, in:.page) { result in
             switch result {
             case .success(let value):
                 try? files.removeItem(at:Preferences.file)
