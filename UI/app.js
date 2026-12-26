@@ -306,8 +306,6 @@ async function load(preferred = current?.path, quiet = false) {
   order = result.order
   sortProjects()
   removed = result.removed
-  $('#removed').hidden = !removed.length
-  $('#removed b').textContent = String(removed.length)
   search.value = ''
   const next = projects.find(p => p.path === preferred) || projects[0]
   if (quiet && view !== 'project') {
@@ -445,7 +443,7 @@ async function restoreProjects(project) {
   toast(project ? project.name + ' is back in your projects.' : 'All projects are back.')
 }
 $('#hide').onclick = () => removeProject(current)
-$('#removed').onclick = $('#restore').onclick = () => {
+$('#restore').onclick = () => {
   drawRemoved()
   $('#removedPanel').showModal()
 }

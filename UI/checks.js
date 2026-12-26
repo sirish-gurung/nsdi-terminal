@@ -386,8 +386,7 @@ async function verifySidebar() {
   $('#toggle').click()
   await wait(100)
   check(aside.offsetWidth===60 && wide>200,'Icon rail width '+aside.offsetWidth)
-  // Removed projects are listed in the open sidebar and the workspace menu only.
-  const targets = all('aside button, aside .search').filter(el=>el.id!=='removed')
+  const targets = all('aside button, aside .search')
   for (const el of targets) {
     const box = el.getBoundingClientRect()
     check(box.width>=36 && box.height>=34 && box.left>=0 && box.right<=60,'Icon size: '+el.title+' '+box.width+'x'+box.height)
@@ -508,8 +507,10 @@ async function verifyRemoval(running,check,wait) {
   changeView('desk')
   await remove(other)
   check(view==='desk','Removing left the dashboard')
-  check(!$('#removed').hidden && $('#removed b').textContent===String(before+2),'Removed count')
-  $('#removed').click()
+  check(removed.length===before+2,'Removed count')
+  $('#more').click()
+  check(!$('#restore').hidden,'Removed projects in the menu')
+  $('#restore').click()
   const back = path => all('.removedRow').find(el=>el.firstChild.title===path)?.querySelector('button')
   check(back(running.path) && back(other),'Removed list')
   back(other).click()
@@ -518,7 +519,8 @@ async function verifyRemoval(running,check,wait) {
   back(running.path).click()
   await wait(400)
   check(projects.length===total && row(running.path) && view==='desk','Add the other back')
-  check(before || ($('#removed').hidden && !$('#removedPanel').open),'Empty removed list')
+  check(before || !$('#removedPanel').open,'Empty removed list')
+  if (before) $('#removedPanel').close()
 }
 
 async function verifyHeader() {

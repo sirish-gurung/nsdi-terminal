@@ -488,9 +488,7 @@ nav button:is(:hover,:focus-visible) .remove {display:inline-block}
 nav .remove:hover {color:#ff8f9c}
 nav .remove~:is(.quick,.live,.ended) {margin-left:0}
 nav button:not(:hover,:focus-visible) .remove~:is(.quick,.live,.ended) {margin-left:auto}
-aside.mini nav button .remove,aside.mini #removed {display:none}
-aside #removed {flex:none;padding:8px;margin-bottom:4px;color:var(--muted);font-size:12px}
-#removed b {margin-left:auto;font:11px var(--mono)}
+aside.mini nav button .remove {display:none}
 #removedPanel .heading {margin:0 0 10px}
 #removedList {max-height:50vh;overflow:auto}
 .removedRow {display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
