@@ -37,6 +37,7 @@
     <button data-desktop="claude" title="Open Claude Desktop beside NSDI"><i class="appMark" data-icon="asterisk"></i>Claude <i data-icon="arrow.up.right"></i></button></div>
   </section>
   <button id="appearance" title="Customize"><i data-icon="paintpalette"></i>Customize</button>
+  <button id="removed" hidden title="Add removed projects back"><i data-icon="arrow.counterclockwise"></i>Removed projects <b></b></button>
   <button id="add" title="Add project  ⌘O"><i data-icon="plus"></i>Add project <kbd>⌘ O</kbd></button>
 </aside>
 <main>
@@ -159,8 +160,8 @@
 <div id="menu" hidden>
   <button id="rename">Rename workspace…</button>
   <button id="reset">Reset layout…</button>
-  <button id="hide">Hide from list…</button>
-  <button id="restore">Show hidden projects</button>
+  <button id="hide">Remove project…</button>
+  <button id="restore">Removed projects…</button>
 </div>
 <dialog><form>
   <h2></h2>
@@ -179,6 +180,11 @@
   </div>
   <div class="end"><button type="button" id="cancel">Cancel</button><button id="save">Save</button></div>
 </form></dialog>
+<dialog id="removedPanel" aria-labelledby="removedTitle">
+  <div class="heading"><h2 id="removedTitle">Removed projects</h2><button id="closeRemoved" aria-label="Close"><i data-icon="xmark"></i></button></div>
+  <div id="removedList"></div>
+  <div class="end"><button id="restoreAll">Add all back</button></div>
+</dialog>
 <div id="toast" hidden role="status"></div>
 <dialog id="editor">
   <div class="heading"><h2>New sticky</h2><button id="dismiss" aria-label="Close"><i data-icon="xmark"></i></button></div>

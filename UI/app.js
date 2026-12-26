@@ -9,6 +9,8 @@ const layouts = {
   grid: ['Four panes', 'rectangle.split.2x2', 4]
 }
 let testWorkspace=false
+let projectIcons = {}
+let removed = []
 let projects = [], visible = [], current, home, symbols, toastTimer, busy = false
 const dialog = $('dialog')
 const search = $('#search')
@@ -39,10 +41,41 @@ function paint(el) {
 function compact(path) {
   return path.startsWith(home + '/') ? '~' + path.slice(home.length) : path
 }
-// sochai -> S, sochai-website -> SW
-function initials(name) {
-  const words = name.match(/[\p{L}\p{N}]+/gu) || [name.trim() || '?']
-  return words.slice(0,2).map(word => [...word][0]).join('').toUpperCase()
+// Projects without an icon of their own get the NSDI logo.
+function projectMark(project) {
+  const own = projectIcons[project.path]
+  const mark = make('img','projectMark' + (own?.dark ? ' onLight' : ''))
+  mark.src = own?.src || 'nsdi.png'
+  mark.alt = ''
+  return mark
+}
+// Dark artwork on a clear background would vanish against the sidebar.
+function isDark(image) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 32
+  const context = canvas.getContext('2d')
+  context.drawImage(image,0,0,32,32)
+  const {data} = context.getImageData(0,0,32,32)
+  let solid = 0, light = 0
+  for (let i=0;i<data.length;i+=4) {
+    const alpha = data[i+3]/255
+    solid += alpha
+    light += alpha*(.21*data[i]+.72*data[i+1]+.07*data[i+2])/255
+  }
+  return solid < 32*32*.75 && light/solid < .45
+}
+async function loadIcons() {
+  const icons = {}
+  await Promise.all(Object.entries(await bridge('icons')).map(async ([path,src]) => {
+    const image = new Image()
+    image.src = src
+    try {
+      await image.decode()
+      icons[path] = {src,dark:isDark(image)}
+    } catch {} // Keep the logo when the icon can't be drawn.
+  }))
+  projectIcons = icons
+  drawList()
 }
 function focusSearch() {
   if ($('dialog[open]')) return
@@ -68,10 +101,13 @@ function drawList() {
       const row = make('button',p === current ? 'active' : '')
       row.title = compact(p.path)
       row.dataset.workspacePath = p.path
-      const short = make('small','initials',initials(p.name))
-      short.setAttribute('aria-hidden','true')
       row.setAttribute('aria-label',p.name)
-      row.append(icon(p.pinned ? 'star.fill' : 'folder'), short, make('span','',p.name))
+      row.append(icon(p.pinned ? 'star.fill' : 'folder'), projectMark(p), make('span','',p.name))
+      const remove = icon('xmark')
+      remove.classList.add('remove')
+      remove.title = 'Remove ' + p.name
+      remove.onclick = e => { e.stopPropagation(); removeProject(p) }
+      row.append(remove)
       if (activeSet(p)) {
         const running = sessions.get(p.path).tabs.some(tab=>tab.panes.some(item=>item.id))
         row.append(make('b',running ? 'live' : 'ended'))
@@ -135,7 +171,8 @@ function select(project, scroll = false, configure = false) {
     panes.append(card)
   })
 }
-async function load(preferred = current?.path) {
+// A quiet load stays on the open page and leaves the sidebar and focus alone.
+async function load(preferred = current?.path, quiet = false) {
   const result = await bridge('load')
   testWorkspace=result.testing
   home = result.home
@@ -143,13 +180,21 @@ async function load(preferred = current?.path) {
   $('#shortcut').hidden = !result.shortcut
   document.querySelectorAll('[data-icon]').forEach(paint)
   projects = result.projects.sort((a,b) => b.pinned-a.pinned || b.lastUsed-a.lastUsed || a.name.localeCompare(b.name))
+  removed = result.removed
+  $('#removed').hidden = !removed.length
+  $('#removed b').textContent = String(removed.length)
   search.value = ''
-  select(projects.find(p => p.path === preferred) || projects[0],true)
+  const next = projects.find(p => p.path === preferred) || projects[0]
+  if (quiet && view !== 'project') {
+    current = next
+    changeView(view)
+  } else select(next,true)
+  loadIcons()
   if (!testWorkspace) scheduleHealth(true)
   if (!initialized) {
     initialized = true
     changeView('desk')
-  } else if (!activeSet(current)) focusSearch()
+  } else if (!quiet && !activeSet(current)) focusSearch()
 }
 async function save(changes) {
   const workspace = {...current,...changes}
@@ -231,7 +276,7 @@ $('#add').onclick = async () => {
 }
 $('#more').onclick = () => {
   for (const id of ['rename','reset','hide']) $('#'+id).hidden = !current
-  $('#hide').hidden = !current || !!activeSet(current)
+  $('#restore').hidden = !removed.length
   $('#menu').hidden = !$('#menu').hidden
 }
 $('#rename').onclick = () => modal('Rename workspace',name => save({name}),{name:current.name})
@@ -239,14 +284,48 @@ $('#reset').onclick = () => modal('Reset layout?',async () => {
   await bridge('reset',{path:current.path})
   await load()
 },{notice:'Replace saved panes and startup commands with the suggested folders for ' + current.name + '?',button:'Reset'})
-$('#hide').onclick = () => modal('Hide project?',async () => {
-  await bridge('hide',{path:current.path})
-  await load()
-},{notice:'You can restore ' + current.name + ' from the workspace menu or add its folder again.',button:'Hide'})
-$('#restore').onclick = async () => {
-  await bridge('restore')
-  await load()
+function removeProject(project) {
+  const tabs = sessions.get(project.path)?.tabs || []
+  const running = tabs.some(tab=>tab.panes.some(item=>item.id))
+  modal('Remove ' + project.name + '?',async () => {
+    await bridge('hide',{path:project.path})
+    for (const tab of sessions.get(project.path)?.tabs || []) {
+      tab.panes.forEach(endPane)
+      tab.el.remove()
+    }
+    sessions.delete(project.path)
+    await load(current?.path,true)
+  },{notice:(running ? 'This ends its running terminals. ' : '') +
+    'The folder and its files stay on your Mac. You can add the project back later with its saved layout.',button:'Remove'})
 }
+function drawRemoved() {
+  $('#removedList').replaceChildren(...removed.map(p => {
+    const row = make('div','removedRow')
+    const label = make('div','')
+    label.append(make('strong','clip',p.name),make('small','clip',compact(p.path)))
+    label.title = p.path
+    const back = make('button','','Add back')
+    back.setAttribute('aria-label','Add back ' + p.name)
+    back.onclick = () => restoreProjects(p)
+    row.append(label,back)
+    return row
+  }))
+  $('#restoreAll').hidden = removed.length < 2
+}
+async function restoreProjects(project) {
+  await bridge('restore',project ? {path:project.path} : {})
+  await load(current?.path,true)
+  drawRemoved()
+  if (!removed.length) $('#removedPanel').close()
+  toast(project ? project.name + ' is back in your projects.' : 'All projects are back.')
+}
+$('#hide').onclick = () => removeProject(current)
+$('#removed').onclick = $('#restore').onclick = () => {
+  drawRemoved()
+  $('#removedPanel').showModal()
+}
+$('#restoreAll').onclick = () => restoreProjects()
+$('#closeRemoved').onclick = () => $('#removedPanel').close()
 search.oninput = () => {
   drawList()
   if (visible.length) select(visible[0],true)

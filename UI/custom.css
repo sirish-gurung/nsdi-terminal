@@ -341,7 +341,7 @@ body[data-banner=plain] #crop {display:none}
 
 /* A closed sidebar keeps its icons. The window buttons reach about 10px past it, so the
    divider starts below the header and the header controls stay clear of them. */
-#nativeApps .appMark,nav .initials {display:none}
+#nativeApps .appMark,nav .projectMark {display:none}
 aside.mini,body.withSidebar:is(.docked,.paired) aside.mini {width:60px;padding:0 8px 8px;border-right-color:transparent;position:relative}
 aside.mini::after {content:'';position:absolute;top:59px;bottom:0;right:-1px;width:1px;background:var(--line)}
 body:has(#sessions:not([hidden])) aside.mini::after {top:48px}
@@ -358,8 +358,9 @@ aside.mini nav {margin:8px 0;padding:0}
 aside.mini nav h3 {height:1px;margin:8px 12px;overflow:hidden;font-size:0;background:var(--line)}
 aside.mini nav h3:first-child {display:none}
 aside.mini nav button {position:relative}
-aside.mini nav button i:first-child {width:32px;height:26px}
-aside.mini nav .initials {display:block;position:absolute;inset:6px 0 0;text-align:center;font:700 11px/26px var(--mono);color:#10151d;pointer-events:none}
+aside.mini nav button i:first-child {display:none}
+aside.mini nav .projectMark {display:block;width:24px;height:24px;object-fit:contain;border-radius:5px}
+aside.mini nav .projectMark.onLight {padding:2px;background:#eef3f7}
 aside.mini nav :is(.live,.ended) {position:absolute;right:3px;bottom:2px;box-shadow:0 0 0 2px var(--side)}
 aside.mini #nativeApps {padding:8px 0}
 aside.mini #nativeApps div {flex-direction:column}
@@ -373,3 +374,20 @@ aside.mini #add {margin-top:4px}
 #desk #greeting button.blank {color:#ffc98d;border-bottom:3px dashed currentColor}
 #desk #greeting input {width:7em;max-width:100%;font:inherit;letter-spacing:inherit;color:inherit;text-shadow:inherit;background:#040f1fcc;border-bottom:3px solid var(--accent);border-radius:0}
 #desk #greeting input::placeholder {color:#fff8e88c}
+
+/* Remove sits before the play button so that button never moves under the pointer. */
+nav .remove {display:none;flex:none;width:18px;height:18px;padding:4px;margin:-3px 0 -3px auto;color:var(--muted)}
+nav button:is(:hover,:focus-visible) .remove {display:inline-block}
+nav .remove:hover {color:#ff8f9c}
+nav .remove~:is(.quick,.live,.ended) {margin-left:0}
+nav button:not(:hover,:focus-visible) .remove~:is(.quick,.live,.ended) {margin-left:auto}
+aside.mini nav button .remove,aside.mini #removed {display:none}
+aside #removed {flex:none;padding:8px;margin-bottom:4px;color:var(--muted);font-size:12px}
+#removed b {margin-left:auto;font:11px var(--mono)}
+#removedPanel .heading {margin:0 0 10px}
+#removedList {max-height:50vh;overflow:auto}
+.removedRow {display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.removedRow div {flex:1;min-width:0}
+.removedRow :is(strong,small) {display:block}
+.removedRow small {margin-top:3px;color:var(--muted);font-size:12px}
+.removedRow button {flex:none;padding:7px 11px;border:1px solid var(--line)}

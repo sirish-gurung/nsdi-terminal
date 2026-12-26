@@ -114,4 +114,11 @@ struct Library: Codable {
             saved[$0] ?? suggested(URL(fileURLWithPath: $0))
         }
     }
+
+    // Removed projects that can be added back. Deleted folders are left out.
+    func removed() -> [[String: String]] {
+        hidden.map { URL(fileURLWithPath: $0) }.filter(folder).map {
+            ["path": $0.path, "name": saved[$0.path]?.name ?? $0.lastPathComponent]
+        }
+    }
 }

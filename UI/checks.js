@@ -340,19 +340,20 @@ async function verifySidebar() {
   $('#toggle').click()
   await wait(100)
   check(aside.offsetWidth===60 && wide>200,'Icon rail width '+aside.offsetWidth)
-  const targets = all('aside button, aside .search')
+  const targets = all('aside button, aside .search').filter(el=>!el.hidden)
   for (const el of targets) {
     const box = el.getBoundingClientRect()
     check(box.width>=36 && box.height>=34 && box.left>=0 && box.right<=60,'Icon size: '+el.title+' '+box.width+'x'+box.height)
     check(el.title,'Icon has no tooltip')
-    check([...el.querySelectorAll('i')].filter(i=>i.offsetWidth).length===1,'One icon each: '+el.title)
+    check([...el.querySelectorAll('i,img')].filter(i=>i.offsetWidth).length===1,'One icon each: '+el.title)
   }
   check(aside.scrollWidth<=60,'Rail overflows')
-  for (const [name,short] of [['sochai','S'],['sochai-website','SW'],['my_big app','MB'],['école','É'],['','?']]) {
-    check(initials(name)===short,'Initials of '+name+': '+initials(name))
-  }
-  const marks = all('aside nav .initials')
-  check(marks.length===projects.length && marks.every(el=>el.offsetWidth && el.textContent),'Project initials')
+  await loadIcons()
+  const marks = all('aside nav .projectMark')
+  await Promise.all(marks.map(el=>el.decode()))
+  check(marks.length===projects.length && marks.every(el=>el.offsetWidth===24 && el.naturalWidth),'Project icons')
+  const found = all('aside nav button').map(row=>row.dataset.workspacePath.split('/').pop()+': '+
+    (projectIcons[row.dataset.workspacePath] ? 'own icon' : 'logo')+(row.querySelector('.onLight') ? ' on light' : '')).join(', ')
   $('[data-view=notes]').click()
   check(view==='notes' && !sidebarOpen(),'Navigation from the rail')
   $('nav button').click()
@@ -376,7 +377,7 @@ async function verifySidebar() {
   document.body.classList.remove('paired')
   await wait(50)
   check(aside.clientWidth===wide,'Unpairing restores the sidebar')
-  check(all('aside nav .initials').every(el=>!el.offsetWidth),'Initials in the full sidebar')
+  check(all('aside nav .projectMark').every(el=>!el.offsetWidth),'Rail icons in the full sidebar')
   toggleSidebar()
   const first = {...projects[0],layout:'single',panes:[{name:'Test shell',command:'',path:home}]}
   projects[0] = first
@@ -386,7 +387,40 @@ async function verifySidebar() {
   const badge = $('aside nav .live')?.getBoundingClientRect()
   check($('#toggle').getBoundingClientRect().left>=72,'Header controls sit under the window buttons')
   check(badge?.width && badge.right<=60,'Running badge')
-  return 'Icon rail, tooltips, navigation, search and paired window OK'
+  await verifyRemoval(first,check,wait)
+  return 'Icon rail, tooltips, navigation, search, paired window, removing and adding back OK. '+found
+}
+
+async function verifyRemoval(running,check,wait) {
+  const paths = () => projects.map(p=>p.path)
+  const row = path => all('aside nav button').find(row=>row.dataset.workspacePath===path)
+  const total = projects.length, before = removed.length
+  const other = projects.find(p=>p.path!==running.path).path
+  const remove = async path => {
+    row(path).querySelector('.remove').dispatchEvent(new MouseEvent('click',{bubbles:true}))
+    check(dialog.open && paths().includes(path),'Removing asks first')
+    $('#save').click()
+    for (let i=0; i<40 && dialog.open; i++) await wait(50)
+    check(!dialog.open && !paths().includes(path) && !row(path),'Project still listed: '+$('#notice').textContent)
+  }
+  openSidebar()
+  check(activeSet(running) && byID.size===1,'Running project')
+  await remove(running.path)
+  check(!byID.size && !sessions.has(running.path) && current?.path!==running.path,'Removing ends its terminals')
+  changeView('desk')
+  await remove(other)
+  check(view==='desk','Removing left the dashboard')
+  check(!$('#removed').hidden && $('#removed b').textContent===String(before+2),'Removed count')
+  $('#removed').click()
+  const back = path => all('.removedRow').find(el=>el.firstChild.title===path)?.querySelector('button')
+  check(back(running.path) && back(other),'Removed list')
+  back(other).click()
+  await wait(400)
+  check(paths().includes(other) && !paths().includes(running.path) && row(other),'Add one back')
+  back(running.path).click()
+  await wait(400)
+  check(projects.length===total && row(running.path) && view==='desk','Add the other back')
+  check(before || ($('#removed').hidden && !$('#removedPanel').open),'Empty removed list')
 }
 
 async function verifyHeader() {

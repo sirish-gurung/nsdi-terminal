@@ -185,15 +185,16 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
               let action = input["action"] as? String else { return reply(nil,"Unknown request") }
         do {
             if action == "load" {
-                library = try Library.load()
+                // Checks never write to disk, so keep their changes in memory.
+                if !testing || !ready { library = try Library.load() }
                 ready = true
                 workspaces = library.projects()
-                if testing && (CommandLine.arguments.contains("--health") || CommandLine.arguments.contains("--server")),let testFolder = ProcessInfo.processInfo.environment["NSDI_FIXTURE"] {
+                if testing && (CommandLine.arguments.contains("--health") || CommandLine.arguments.contains("--server") || CommandLine.arguments.contains("--sidebar")),let testFolder = ProcessInfo.processInfo.environment["NSDI_FIXTURE"] {
                     let folder = URL(fileURLWithPath:testFolder)
-                    workspaces = [suggested(folder)] + children(folder).map(suggested)
+                    workspaces = ([suggested(folder)] + children(folder).map(suggested)).filter { !library.hidden.contains($0.path) }
                 }
                 let data = try JSONEncoder().encode(workspaces)
-                reply(["testing":testing,"projects":try JSONSerialization.jsonObject(with:data),
+                reply(["testing":testing,"projects":try JSONSerialization.jsonObject(with:data),"removed":library.removed(),
                        "home":files.homeDirectoryForCurrentUser.path, "shortcut":hotkey != nil, "symbols": symbols()],nil)
                 return
             }
@@ -205,6 +206,14 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
             switch action {
             case "health":
                 try health.handle(input,projects:workspaces,shells:shells,reply:reply)
+                return
+            case "icons":
+                let projects = workspaces
+                DispatchQueue.global(qos:.userInitiated).async {
+                    var icons: [String:String] = [:]
+                    for project in projects { icons[project.path] = ProjectIcon.find(project) }
+                    DispatchQueue.main.async { reply(icons,nil) }
+                }
                 return
             case "revealGit":
                 guard let root = input["root"] as? String,let file = input["file"] as? String,
@@ -324,7 +333,8 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
             case "hide":
                 if !next.hidden.contains(path) { next.hidden.append(path) }
             case "restore":
-                next.hidden.removeAll()
+                if let path = input["path"] as? String { next.hidden.removeAll { $0 == path } }
+                else { next.hidden.removeAll() }
             case "reset":
                 let defaults = suggested(url)
                 next.saved[path]?.panes = defaults.panes
