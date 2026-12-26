@@ -174,8 +174,6 @@ textarea,select {font:14px -apple-system,sans-serif;border-radius:5px;padding:10
   .metrics .tile {width:32px}
   #focus .tile,#hearts,footer #shortcut {display:none}
   #providers button {font-size:12px;padding:8px}
-  #sample {grid-template-columns:1fr}
-  #sample>.sticky:nth-child(2) {display:none}
   .lower {grid-template-columns:1.1fr 1fr}
   .brand {gap:5px;font-size:25px}
   .metrics small {font-size:10px}

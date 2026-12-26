@@ -18,6 +18,16 @@ async function verifyStudio(web=false) {
   await pendingSave
   const saved = await bridge('board')
   assert(saved.notes.length===1 && saved.notes[0].tasks[0].done,'Sticky storage failed '+JSON.stringify(saved)+' '+JSON.stringify(board))
+  board.notes.push({...saved.notes[0],title:'Second'}, {...saved.notes[0],title:'Third'})
+  drawDesk()
+  assert($('#sample').children.length===3 && $('#recent').children.length===projects.length,'Show all dashboard items')
+  const widgets = prefs.widgets
+  prefs.widgets = ['sticky']
+  mountWidgets()
+  assert(!$('#columnGrip').offsetWidth && $('#sample').firstChild.offsetTop === $('#sample').lastChild.offsetTop,'Full-width note grid')
+  prefs.widgets = widgets
+  board.notes = saved.notes
+  drawDesk()
   changeView('notes')
   $('#filter').value = ''
   drawBoard()
@@ -54,6 +64,40 @@ async function verifyCustom(web=false) {
   const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms))
   const assert = (pass,message) => { if (!pass) throw Error(message+' • '+$('#toast').textContent) }
   assert(view==='desk' && boardReady && prefs.banner==='summit','Dashboard')
+  const split = $('#columnGrip')
+  const workspacePanel = $('[data-widget=recent]')
+  const notesPanel = $('[data-widget=sticky]')
+  const resize = (grip,key) => grip.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}))
+  const initialWidth = notesPanel.offsetWidth
+  const initialHeight = notesPanel.offsetHeight
+  const bannerHeight = $('.scene').offsetHeight
+  resize(split,'ArrowLeft')
+  assert(notesPanel.offsetWidth > initialWidth,'Sticky notes should widen')
+  assert(split.offsetLeft>=workspacePanel.offsetWidth-1 && split.offsetLeft<notesPanel.offsetLeft,'Center divider placement')
+  resize(workspacePanel.querySelector('.rowGrip'),'ArrowDown')
+  assert(notesPanel.offsetHeight === initialHeight && workspacePanel.offsetHeight === initialHeight+20,'Independent workspace height')
+  resize(notesPanel.querySelector('.rowGrip'),'ArrowDown')
+  await wait(120)
+  const layout = await bridge('preferences')
+  assert(layout.columnSplit===48 && layout.stickyHeight===initialHeight+20 && layout.recentHeight===initialHeight+20,'Save panel sizes')
+  const resizedWidth = notesPanel.offsetWidth
+  const handle = notesPanel.querySelector('.widgetMove')
+  resize(handle,'ArrowUp')
+  await wait(100)
+  const stacked = await bridge('preferences')
+  assert(stacked.widgets.indexOf('sticky')<stacked.widgets.indexOf('recent') && stacked.wideWidgets.includes('sticky'),'Persist stacked notes')
+  assert(notesPanel.offsetWidth===$('.lower').offsetWidth && notesPanel.offsetTop<workspacePanel.offsetTop && !split.offsetWidth,'Full-width notes above workspaces')
+  notesPanel.querySelector('.widgetWidth').click()
+  assert(notesPanel.offsetTop===workspacePanel.offsetTop && split.offsetWidth,'Rejoin columns')
+  resize(handle,'ArrowRight')
+  assert(notesPanel.offsetWidth===resizedWidth && workspacePanel.offsetLeft<notesPanel.offsetLeft,'Restore side-by-side sizes')
+  openStyle('widgets')
+  $('#compactBanner').click()
+  assert($('.scene').offsetHeight < bannerHeight,'Compact dashboard banner')
+  $('#resetDashboard').click()
+  assert(!prefs.compactBanner && notesPanel.offsetWidth===initialWidth && workspacePanel.offsetHeight===initialHeight,'Reset layout')
+  $('#discard').click()
+  assert(prefs.columnSplit===48 && notesPanel.offsetHeight===initialHeight+20,'Cancel layout reset')
   $('#customize').click()
   assert(settingsDialog.open,'Preferences not visible')
   $('#themes').children[1].click()
@@ -61,6 +105,7 @@ async function verifyCustom(web=false) {
   $('#salute').value='Base camp'
   $('#salute').dispatchEvent(new Event('input'))
   $('[data-settings="widgets"]').click()
+  $('#compactBanner').click()
   const clock = [...$('#widgetOptions').children].find(el=>el.textContent.includes('World clock'))
   clock.querySelector('input').click()
   assert($('#zones').children.length===3 && prefs.widgets.includes('clocks'),'Adding clock')
@@ -74,6 +119,7 @@ async function verifyCustom(web=false) {
   $('#apply').click()
   await wait(200)
   const result = await bridge('preferences')
+  assert(result.compactBanner && result.columnSplit===48,'Save banner and column layout')
   assert(!settingsDialog.open && result.theme===prefs.theme && result.size===16 && result.duration===20 && result.clocks.length===4 && result.widgets.includes('clocks') && result.metrics.length===2,'Settings persistence: '+$('#appearancePanel h2').textContent)
   openStyle()
   $('#defaults').click()
@@ -340,7 +386,8 @@ async function verifySidebar() {
   $('#toggle').click()
   await wait(100)
   check(aside.offsetWidth===60 && wide>200,'Icon rail width '+aside.offsetWidth)
-  const targets = all('aside button, aside .search').filter(el=>!el.hidden)
+  // Removed projects are listed in the open sidebar and the workspace menu only.
+  const targets = all('aside button, aside .search').filter(el=>el.id!=='removed')
   for (const el of targets) {
     const box = el.getBoundingClientRect()
     check(box.width>=36 && box.height>=34 && box.left>=0 && box.right<=60,'Icon size: '+el.title+' '+box.width+'x'+box.height)
