@@ -498,3 +498,9 @@ aside #removed {flex:none;padding:8px;margin-bottom:4px;color:var(--muted);font-
 .removedRow :is(strong,small) {display:block}
 .removedRow small {margin-top:3px;color:var(--muted);font-size:12px}
 .removedRow button {flex:none;padding:7px 11px;border:1px solid var(--line)}
+
+/* Projects can be dragged to a new place within their section. */
+.sorting,.sorting * {cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+nav button.dragged {background:var(--hover);color:white;outline:1px solid var(--accent);outline-offset:-1px;box-shadow:0 5px 14px #0007;position:relative;z-index:1}
+
+#railTip {position:fixed;z-index:90;transform:translateY(-50%);max-width:260px;padding:6px 10px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:#e8eff5;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:2px 3px #0003;pointer-events:none}

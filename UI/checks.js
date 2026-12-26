@@ -401,6 +401,13 @@ async function verifySidebar() {
   check(marks.length===projects.length && marks.every(el=>el.offsetWidth===24 && el.naturalWidth),'Project icons')
   const found = all('aside nav button').map(row=>row.dataset.workspacePath.split('/').pop()+': '+
     (projectIcons[row.dataset.workspacePath] ? 'own icon' : 'logo')+(row.querySelector('.onLight') ? ' on light' : '')).join(', ')
+  const tip = $('#railTip'), hovered = $('nav button'), path = hovered.title
+  hovered.querySelector('img').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))
+  const label = tip.getBoundingClientRect(), row = hovered.getBoundingClientRect()
+  check(!tip.hidden && tip.textContent===hovered.getAttribute('aria-label') && !hovered.title,'Project name on hover')
+  check(label.left>=60 && Math.abs(label.top+label.height/2-row.top-row.height/2)<1.5,'Name sits beside its icon')
+  $('nav').dispatchEvent(new MouseEvent('mouseleave'))
+  check(tip.hidden && hovered.title===path,'Name hides when the mouse leaves')
   $('[data-view=notes]').click()
   check(view==='notes' && !sidebarOpen(),'Navigation from the rail')
   $('nav button').click()
@@ -408,6 +415,8 @@ async function verifySidebar() {
   $('.search').click()
   await wait(50)
   check(sidebarOpen() && !aside.classList.contains('mini') && document.activeElement===search,'Search opens the sidebar')
+  $('nav button').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))
+  check(tip.hidden,'The open sidebar already shows names')
   search.value = 'no such project'
   search.oninput?.()
   toggleSidebar()
@@ -435,7 +444,49 @@ async function verifySidebar() {
   check($('#toggle').getBoundingClientRect().left>=72,'Header controls sit under the window buttons')
   check(badge?.width && badge.right<=60,'Running badge')
   await verifyRemoval(first,check,wait)
-  return 'Icon rail, tooltips, navigation, search, paired window, removing and adding back OK. '+found
+  await verifyOrder(check,wait)
+  return 'Icon rail, tooltips, navigation, search, paired window, removing, adding back and ordering OK. '+found
+}
+
+async function verifyOrder(check,wait) {
+  const rows = () => all('nav button[data-section=PROJECTS]')
+  const paths = () => rows().map(row=>row.dataset.workspacePath)
+  const send = (el,type,y,buttons=1) => el.dispatchEvent(new PointerEvent(type,{bubbles:true,button:0,buttons,clientY:y}))
+  const middle = el => { const box = el.getBoundingClientRect(); return box.top+box.height/2 }
+  const drag = async (from,to,offset,end='pointerup') => {
+    const row = rows()[from], y = middle(rows()[to])+offset
+    send(row,'pointerdown',middle(row))
+    send(document,'pointermove',(middle(row)+y)/2)
+    send(document,'pointermove',y)
+    drawList()
+    check(row.isConnected && row.classList.contains('dragged'),'A redraw interrupted the drag')
+    if (end==='Escape') document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+    else send(document,end,y,0)
+    row.click()
+    await wait(200)
+  }
+  changeView('desk')
+  const before = paths(), last = before.length-1
+  check(last>=2,'Three test projects required')
+  await drag(0,last,8)
+  const moved = [...before.slice(1),before[0]]
+  check(String(paths())===String(moved),'Drag to the bottom: '+paths())
+  check(view==='desk','Dropping a project opened it')
+  await load(undefined,true)
+  check(String(paths())===String(moved),'The order was not saved')
+  await drag(last,0,-8,'Escape')
+  check(String(paths())===String(moved),'Escape should cancel')
+  await drag(last,0,-8)
+  check(String(paths())===String(before),'Drag to the top: '+paths())
+  send(rows()[1],'pointerdown',middle(rows()[1]))
+  send(document,'pointermove',middle(rows()[1])+2)
+  send(document,'pointerup',middle(rows()[1])+2,0)
+  rows()[1].click()
+  check(view==='project' && current.path===before[1],'A plain click still opens the project')
+  await nudgeProject(-1)
+  check(paths()[0]===before[1] && paths()[1]===before[0],'Option-Up moves the project')
+  await nudgeProject(-1)
+  check(paths()[0]===before[1],'The first project stays first')
 }
 
 async function verifyRemoval(running,check,wait) {

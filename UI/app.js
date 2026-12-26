@@ -10,7 +10,7 @@ const layouts = {
 }
 let testWorkspace=false
 let projectIcons = {}
-let removed = []
+let removed = [], order = [], dragged = null
 let projects = [], visible = [], current, home, symbols, toastTimer, busy = false
 const dialog = $('dialog')
 const search = $('#search')
@@ -47,6 +47,7 @@ function projectMark(project) {
   const mark = make('img','projectMark' + (own?.dark ? ' onLight' : ''))
   mark.src = own?.src || 'nsdi.png'
   mark.alt = ''
+  mark.draggable = false
   return mark
 }
 // Dark artwork on a clear background would vanish against the sidebar.
@@ -83,16 +84,137 @@ function focusSearch() {
   search.focus()
   search.select()
 }
+const section = p => activeSet(p) ? 'RUNNING' : p.pinned ? 'PINNED' : 'PROJECTS'
+// The dragged order wins. Projects without a place yet, such as new ones, go first.
+function sortProjects() {
+  const place = new Map(order.map((path,i)=>[path,i]))
+  const at = p => place.get(p.path) ?? -1
+  projects.sort((a,b) => at(a)-at(b) || b.pinned-a.pinned || b.lastUsed-a.lastUsed || a.name.localeCompare(b.name))
+}
+// Reorder some projects among the places they already hold, leaving all others where they are.
+async function reorder(paths) {
+  const all = [...projects.map(p=>p.path).filter(path=>!order.includes(path)),...order]
+  const moving = new Set(paths), queue = paths.slice()
+  const next = all.map(path=>moving.has(path) ? queue.shift() : path)
+  if (next.every((path,i)=>path===all[i])) return
+  await bridge('order',{paths:next})
+  order = next
+  sortProjects()
+}
+async function nudgeProject(step) {
+  const paths = visible.filter(p=>section(p)===section(current)).map(p=>p.path)
+  const from = paths.indexOf(current?.path), to = from+step
+  if (from < 0 || to < 0 || to >= paths.length) return
+  paths.splice(to,0,...paths.splice(from,1))
+  await reorder(paths)
+  drawList()
+  $('nav .active')?.scrollIntoView({block:'nearest'})
+}
+function sectionRows(row) {
+  return [...$('nav').querySelectorAll('button')].filter(el=>el.dataset.section===row.dataset.section)
+}
+function placeDragged() {
+  const {row,y} = dragged
+  const middle = el => { const box = el.getBoundingClientRect(); return box.top+box.height/2 }
+  const rows = sectionRows(row).filter(el=>el!==row)
+  const next = rows.find(el=>y < middle(el))
+  if (next) { if (next.previousElementSibling !== row) next.before(row) }
+  else if (rows.length && rows.at(-1).nextElementSibling !== row) rows.at(-1).after(row)
+}
+async function endDrag(drop) {
+  const {row,moving,timer} = dragged
+  clearInterval(timer)
+  if (!moving) { dragged = null; return }
+  document.body.classList.remove('sorting')
+  // Letting go of a moved row must not open that project.
+  const swallow = e => { e.stopPropagation(); e.preventDefault() }
+  $('nav').addEventListener('click',swallow,true)
+  setTimeout(()=>$('nav').removeEventListener('click',swallow,true))
+  const paths = sectionRows(row).map(el=>el.dataset.workspacePath)
+  try { if (drop) await reorder(paths) }
+  finally { dragged = null; drawList() }
+}
+$('nav').addEventListener('pointerdown',e => {
+  const row = e.target.closest('button')
+  if (e.button || !row || dragged || e.target.closest('.quick,.remove,.healthDot')) return
+  dragged = {row,start:e.clientY,y:e.clientY}
+})
+document.addEventListener('pointermove',e => {
+  if (!dragged || dragged.dropped) return
+  if (!(e.buttons & 1)) return dropDragged(false)
+  dragged.y = e.clientY
+  if (!dragged.moving) {
+    if (Math.abs(dragged.y-dragged.start) < 5) return
+    // The list may have been redrawn since the press.
+    const path = dragged.row.dataset.workspacePath
+    dragged.row = [...$('nav').querySelectorAll('button')].find(el=>el.dataset.workspacePath===path)
+    if (!dragged.row) { dragged = null; return }
+    dragged.moving = true
+    hideTip()
+    dragged.row.classList.add('dragged')
+    document.body.classList.add('sorting')
+    dragged.timer = setInterval(() => {
+      const {top,bottom} = $('nav').getBoundingClientRect()
+      const step = dragged.y < top+22 ? -7 : dragged.y > bottom-22 ? 7 : 0
+      if (step) { $('nav').scrollTop += step; placeDragged() }
+    },16)
+  }
+  placeDragged()
+})
+const dropDragged = drop => {
+  if (!dragged || dragged.dropped) return
+  dragged.dropped = true
+  endDrag(drop)
+}
+document.addEventListener('pointerup',() => dropDragged(true))
+document.addEventListener('pointercancel',() => dropDragged(false))
+window.addEventListener('blur',() => dropDragged(false))
+document.addEventListener('keydown',e => {
+  if (e.key !== 'Escape' || !dragged?.moving) return
+  e.stopPropagation()
+  e.preventDefault()
+  dropDragged(false)
+},true)
+// The closed sidebar only has room for icons, so name the one under the mouse.
+let tipRow = null
+function hideTip() {
+  if (tipRow) tipRow.title = tipRow.dataset.path
+  tipRow = null
+  $('#railTip').hidden = true
+}
+function showTip(row) {
+  if (row === tipRow) return
+  hideTip()
+  if (!row || dragged?.moving || !$('aside').classList.contains('mini')) return
+  tipRow = row
+  row.dataset.path = row.title
+  const name = row.getAttribute('aria-label')
+  // The AI page is a native view that would cover the label, so use a system tooltip there.
+  if (view === 'ai') { row.title = name; return }
+  row.title = ''
+  const tip = $('#railTip'), box = row.getBoundingClientRect()
+  tip.textContent = name
+  tip.hidden = false
+  tip.style.left = box.right + 14 + 'px'
+  tip.style.top = box.top + box.height/2 + 'px'
+}
+$('nav').addEventListener('mouseover',e => showTip(e.target.closest('button')))
+$('nav').addEventListener('mouseleave',hideTip)
+$('nav').addEventListener('scroll',hideTip)
+$('nav').addEventListener('focusin',e => { if (e.target.matches('button:focus-visible')) showTip(e.target) })
+$('nav').addEventListener('focusout',hideTip)
 function drawList() {
+  if (dragged?.moving) return // Redrawn when the drag ends.
+  hideTip()
   const query = search.value.trim().toLowerCase()
   visible = projects.filter(p => (p.name + ' ' + p.path.split('/').pop()).toLowerCase().includes(query))
   const nav = $('nav')
   const offset = nav.scrollTop
   nav.replaceChildren()
-  const category = p => activeSet(p) ? 'RUNNING' : p.pinned ? 'PINNED' : 'PROJECTS'
-  visible.sort((a,b) => Number(!!activeSet(b))-Number(!!activeSet(a)))
-  for (const label of ['RUNNING','PINNED','PROJECTS']) {
-    const group = visible.filter(p => category(p) === label)
+  const labels = ['RUNNING','PINNED','PROJECTS']
+  visible.sort((a,b) => labels.indexOf(section(a))-labels.indexOf(section(b)))
+  for (const label of labels) {
+    const group = visible.filter(p => section(p) === label)
     if (!group.length) continue
     const header = make('h3','',label)
     header.append(make('span','',String(group.length)))
@@ -101,6 +223,7 @@ function drawList() {
       const row = make('button',p === current ? 'active' : '')
       row.title = compact(p.path)
       row.dataset.workspacePath = p.path
+      row.dataset.section = label
       row.setAttribute('aria-label',p.name)
       row.append(icon(p.pinned ? 'star.fill' : 'folder'), projectMark(p), make('span','',p.name))
       const remove = icon('xmark')
@@ -179,7 +302,9 @@ async function load(preferred = current?.path, quiet = false) {
   symbols = result.symbols
   $('#shortcut').hidden = !result.shortcut
   document.querySelectorAll('[data-icon]').forEach(paint)
-  projects = result.projects.sort((a,b) => b.pinned-a.pinned || b.lastUsed-a.lastUsed || a.name.localeCompare(b.name))
+  projects = result.projects
+  order = result.order
+  sortProjects()
   removed = result.removed
   $('#removed').hidden = !removed.length
   $('#removed b').textContent = String(removed.length)
@@ -374,6 +499,7 @@ document.addEventListener('keydown',e => {
   }
   if (['ArrowUp','ArrowDown'].includes(e.key) && visible.length) {
     e.preventDefault()
+    if (e.altKey) return nudgeProject(e.key === 'ArrowUp' ? -1:1)
     const i = visible.indexOf(current) + (e.key === 'ArrowUp' ? -1:1)
     select(visible[(i+visible.length)%visible.length],true)
     focusSearch()

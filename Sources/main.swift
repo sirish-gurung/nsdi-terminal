@@ -194,7 +194,7 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
                     workspaces = ([suggested(folder)] + children(folder).map(suggested)).filter { !library.hidden.contains($0.path) }
                 }
                 let data = try JSONEncoder().encode(workspaces)
-                reply(["testing":testing,"projects":try JSONSerialization.jsonObject(with:data),"removed":library.removed(),
+                reply(["testing":testing,"projects":try JSONSerialization.jsonObject(with:data),"removed":library.removed(),"order":library.order ?? [],
                        "home":files.homeDirectoryForCurrentUser.path, "shortcut":hotkey != nil, "symbols": symbols()],nil)
                 return
             }
@@ -335,6 +335,9 @@ final class Controller: NSObject, NSApplicationDelegate, WKScriptMessageHandlerW
             case "restore":
                 if let path = input["path"] as? String { next.hidden.removeAll { $0 == path } }
                 else { next.hidden.removeAll() }
+            case "order":
+                guard let paths = input["paths"] as? [String] else { throw Problem("Missing project order.") }
+                next.order = paths
             case "reset":
                 let defaults = suggested(url)
                 next.saved[path]?.panes = defaults.panes

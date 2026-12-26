@@ -16,6 +16,7 @@ function sidebarOpen() {
 }
 function syncSidebar() {
   const open = sidebarOpen()
+  if (open) hideTip()
   $('aside').classList.toggle('mini',!open)
   $('#toggle').setAttribute('aria-expanded',String(open))
 }

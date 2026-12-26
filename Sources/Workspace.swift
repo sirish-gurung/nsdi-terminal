@@ -88,6 +88,7 @@ struct Library: Codable {
     var saved: [String: Workspace] = [:]
     var added: [String] = []
     var hidden: [String] = []
+    var order: [String]? // Optional so settings saved before ordering still load.
 
     static func load() throws -> Library {
         if !files.fileExists(atPath: settings.path) {
